@@ -15,8 +15,9 @@ from .search_engine import SearchEngine
 BUILD = Path(__file__).resolve().parents[1] / "frontend" / "build"
 
 
-@asynccontextmanager
-async def lifespan(app):
+def initialize(app):
+    if hasattr(app.state, "engine"):
+        return
     mode = os.getenv("MINELAW_MODE", "hybrid")
     client = None
     if mode == "hybrid":
@@ -26,6 +27,11 @@ async def lifespan(app):
         raise ValueError("MINELAW_MODE must be hybrid or lexical")
     app.state.engine = SearchEngine(client)
     app.state.mode = mode
+
+
+@asynccontextmanager
+async def lifespan(app):
+    initialize(app)
     yield
 
 

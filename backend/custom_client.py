@@ -1,5 +1,8 @@
 """CPU inference using only the included tokenizer and custom Transformer weights."""
+from hashlib import sha256
 from pathlib import Path
+
+import numpy as np
 
 import torch
 from torch.nn.functional import normalize
@@ -12,6 +15,20 @@ else:  # Standalone training and embedding scripts
     import transformer_models as models
 
 HERE = Path(__file__).resolve().parent
+
+
+CACHE = HERE / "provisions.npz"
+
+
+def index_key(passages):
+    """Only reuse vectors for this encoder, tokenizer and ordered passage list."""
+    digest = sha256(b"minelawhub-encoder-v1")
+    for name in ("transformer_encoder.pth", "bpe_tokenizer.json", "transformer_models.py",
+                 "train_bpe_tokenizer.py", "custom_client.py"):
+        digest.update((HERE / name).read_bytes())
+    for text in passages:
+        digest.update(b"\0" + text.encode("utf-8"))
+    return digest.hexdigest()
 
 
 class CustomClient:
@@ -51,7 +68,14 @@ class CustomClient:
         return self.embed([text])[0].tolist()
 
     @torch.inference_mode()
-    def index(self, passages):
+    def index(self, passages, use_cache=True):
+        if use_cache and CACHE.is_file():
+            with np.load(CACHE, allow_pickle=False) as data:
+                if data["key"].item() == index_key(passages):
+                    matrix = data["vectors"]
+                    if matrix.shape == (len(passages), 256) and matrix.dtype == np.float32:
+                        self.vectors = torch.from_numpy(matrix)
+                        return
         self.vectors = torch.cat([self.embed(passages[i:i + 8])
                                   for i in range(0, len(passages), 8)])
 

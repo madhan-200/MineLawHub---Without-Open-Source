@@ -36,7 +36,7 @@ Always check the PDF, exceptions and current official material before making leg
 ## Architecture
 
 - `data/laws.json` maps titles, aliases, English page ranges and suggested references to the six PDF/text pairs. `backend/library.py` parses their page markers and headings.
-- At startup, hybrid mode loads the bundled BPE tokenizer, encoder, classifier and reranker. It embeds provisions in small CPU batches and stores normalized 256-dimensional vectors in memory. The legacy ChromaDB export scripts remain optional. Requests no longer launch an indexing subprocess.
+- At startup, hybrid mode loads the bundled BPE tokenizer, encoder, classifier and reranker. It loads the bundled precomputed 256-dimensional vectors. If the input text, tokenizer or encoder changes, it re-embeds the provisions in small CPU batches. To refresh the cache after a change, run `python -m scripts.cache_index` from the repository root. The legacy ChromaDB export scripts remain optional. Requests no longer launch an indexing subprocess.
 - `backend/search_engine.py` gives exact numbered references priority. Other queries use weighted word and heading matches, encoder similarity and a cross-encoder rerank. The classifier labels unmatched questions. Answers show excerpts, with links to the sources. The experimental decoder can be run separately through `CustomClient.generate_with_transformer`. Free generation can produce unsupported text, so it is excluded from legal answers.
 - `frontend` uses Vite, React Router and bundled fonts and artwork. A local setup sends queries only to the local API. A hosted installation sends queries to its configured server. The API keeps no conversation database. Clearing history removes saved chats for the current browser origin.
 

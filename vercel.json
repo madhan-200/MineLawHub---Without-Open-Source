@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm --prefix frontend ci --no-audit --no-fund",
+  "buildCommand": "npm --prefix frontend run build",
+  "outputDirectory": "frontend/build",
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{frontend/**,data/cleaned/**,data/training/**,backend/transformer_decoder.pth,tests/**,preprocessing/**}"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "/api/index" },
+    { "source": "/chat", "destination": "/index.html" },
+    { "source": "/laws/:path*", "destination": "/index.html" },
+    { "source": "/about", "destination": "/index.html" }
+  ]
+}
