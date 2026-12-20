@@ -1,154 +1,97 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Box, Snackbar, Alert } from '@mui/material';
-import ChatWindow from '../components/ChatWindow';
-import InputBox from '../components/InputBox';
-import { useSearchParams } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { ArrowUpRight, Check, Copy, FileText, Plus, RotateCcw, Sparkles } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { Composer, OfficialLinks } from '../components/Controls'
+import { getLaw, laws, pdf, prompts } from '../api'
 
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8000';
+const LegacyMarkdown = lazy(() => import('../components/LegacyMarkdown'))
 
-// localStorage helpers
-const HISTORY_KEY = 'minelawhub_history';
-const ACTIVE_KEY = 'minelawhub_active';
-
-const generateId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-
-const loadHistory = () => {
+function Message({ message }) {
+  const [copy, setCopy] = useState('')
+  if (message.isUser) return <div className="question">{message.text}
+    {message.lawId && <small>{getLaw(message.lawId)?.short}</small>}</div>
+  const sources = Array.isArray(message.citations) ? message.citations.filter(c => getLaw(c?.law_id)) : []
+  const [label, ...passage] = message.text.split('\n\n')
+  async function copyAnswer() {
     try {
-        return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
-    } catch { return []; }
-};
+      await navigator.clipboard.writeText(message.text)
+      setCopy('Copied')
+    } catch { setCopy('Select text to copy') }
+    setTimeout(() => setCopy(''), 2200)
+  }
+  return <article className="reply">
+    <div className="byline"><img width="29" height="26" src="/mark.svg" alt=""/>MineLawHub</div>
+    {sources.length ? <>
+      <h3>{label}</h3>
+      <span className="edition">{getLaw(sources[0].law_id).edition || 'Extract from the archived edition'}</span>
+      <blockquote className="extracted">{passage.join('\n\n').replace(/ (\(\d+\) )/g, '\n$1')}</blockquote>
+      <div className="source-label">{sources.length === 1 ? 'Source' : 'Source and related provisions'}</div>
+      {sources.map(c => <div className="citation" key={c.law_id + c.number}>
+        <Link to={'/laws/' + c.law_id + '?section=' + c.number}>
+          <FileText size={17}/>{getLaw(c.law_id).short} · {c.section}
+        </Link>
+        <a href={pdf(c.law_id, c.page)} target="_blank" rel="noreferrer">PDF p. {c.page}<ArrowUpRight size={15}/></a>
+      </div>)}
+    </> : message.extract ? <p>{message.text}</p> :
+      <Suspense fallback={<p>{message.text}</p>}><LegacyMarkdown text={message.text}/></Suspense>}
+    {message.intent === 'current_law' && <OfficialLinks/>}
+    <button className="text-button copy" onClick={copyAnswer}>
+      {copy === 'Copied' ? <Check size={15}/> : <Copy size={15}/>}{copy || 'Copy answer'}
+    </button>
+  </article>
+}
 
-const saveHistory = (history) => {
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
-};
+export default function ChatPage({ chat }) {
+  const [params] = useSearchParams()
+  const list = useRef()
+  const last = chat.messages.at(-1)
+  const selected = getLaw(chat.scope)
 
-const ChatPage = () => {
-    const [messages, setMessages] = useState([]);
-    const [isLoading, setIsLoading] = useState(false);
-    const [error, setError] = useState(null);
-    const [sessionId, setSessionId] = useState(() => {
-        return localStorage.getItem(ACTIVE_KEY) || generateId();
-    });
-    const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    const query = params.get('q')?.trim()
+    if (query && query.length <= 600) chat.send(query, { fresh: true, lawId: '', replace: true })
+  }, [params.get('q')])
+  useEffect(() => {
+    const scroller = list.current
+    if (!chat.messages.length) return
+    const reply = scroller.querySelector('article:last-of-type')
+    scroller.scrollTop = !last?.isUser && reply ? reply.offsetTop - 88 : scroller.scrollHeight
+  }, [chat.id, chat.messages.length, chat.loading])
 
-    // Load active session on mount
-    useEffect(() => {
-        const history = loadHistory();
-        const active = history.find(h => h.id === sessionId);
-        if (active && active.messages.length > 0) {
-            setMessages(active.messages);
-        }
-        localStorage.setItem(ACTIVE_KEY, sessionId);
-    }, [sessionId]);
-
-    // Handle prefilled query from Laws page
-    useEffect(() => {
-        const prefill = searchParams.get('q');
-        if (prefill) {
-            setSearchParams({}, { replace: true });
-            // Small delay to let component mount
-            setTimeout(() => handleSendMessage(prefill), 300);
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-
-    // Save messages to localStorage whenever they change
-    useEffect(() => {
-        if (messages.length === 0) return;
-        const history = loadHistory();
-        const idx = history.findIndex(h => h.id === sessionId);
-        const title = messages.find(m => m.isUser)?.text?.slice(0, 60) || 'New Chat';
-        const entry = {
-            id: sessionId,
-            title,
-            timestamp: Date.now(),
-            messages,
-        };
-        if (idx >= 0) {
-            history[idx] = entry;
-        } else {
-            history.unshift(entry);
-        }
-        // Keep only last 20 conversations
-        saveHistory(history.slice(0, 20));
-    }, [messages, sessionId]);
-
-    const handleSendMessage = useCallback(async (text) => {
-        const userMessage = { text, isUser: true };
-        setMessages(prev => [...prev, userMessage]);
-        setIsLoading(true);
-        setError(null);
-
-        try {
-            const response = await fetch(`${API_BASE_URL}/chat`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ query: text }),
-            });
-
-            if (!response.ok) throw new Error(`API error: ${response.status}`);
-
-            const data = await response.json();
-            const aiMessage = {
-                text: data.answer,
-                isUser: false,
-                citations: data.citations,
-                intent: data.intent,
-            };
-            setMessages(prev => [...prev, aiMessage]);
-        } catch (err) {
-            console.error('Error sending message:', err);
-            setError(err.message || 'Failed to get response.');
-            const errorMessage = {
-                text: 'Sorry, I encountered an error. Please make sure the backend server is running.',
-                isUser: false,
-            };
-            setMessages(prev => [...prev, errorMessage]);
-        } finally {
-            setIsLoading(false);
-        }
-    }, []);
-
-    const handleNewChat = useCallback(() => {
-        const newId = generateId();
-        setSessionId(newId);
-        setMessages([]);
-        localStorage.setItem(ACTIVE_KEY, newId);
-    }, []);
-
-    const handleOpenSession = useCallback((id) => {
-        const history = loadHistory();
-        const session = history.find(h => h.id === id);
-        if (session) {
-            setSessionId(id);
-            setMessages(session.messages);
-            localStorage.setItem(ACTIVE_KEY, id);
-        }
-    }, []);
-
-    const handleClearHistory = useCallback(() => {
-        saveHistory([]);
-        handleNewChat();
-    }, [handleNewChat]);
-
-    return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, height: '100%', overflow: 'hidden' }}>
-            <ChatWindow messages={messages} isLoading={isLoading} />
-            <InputBox onSendMessage={handleSendMessage} isLoading={isLoading} />
-            <Snackbar
-                open={!!error}
-                autoHideDuration={6000}
-                onClose={() => setError(null)}
-                anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-            >
-                <Alert onClose={() => setError(null)} severity="error" sx={{ width: '100%' }}>
-                    {error}
-                </Alert>
-            </Snackbar>
-        </Box>
-    );
-};
-
-// Export helpers for Sidebar to use
-export { loadHistory, saveHistory, generateId };
-export default ChatPage;
+  return <section className="chat">
+    <div className="chat-bar narrow">
+      <select aria-label="Search in" disabled={chat.loading} value={chat.scope} onChange={e => chat.setScope(e.target.value)}>
+        <option value="">All documents</option>
+        {laws.map(l => <option key={l.id} value={l.id}>{l.short}, {l.year}</option>)}
+      </select>
+      <button className="outline" onClick={() => chat.open()}><Plus size={17}/>New chat</button>
+    </div>
+    <div className="chat-body" ref={list}>
+      <div className="narrow" aria-live="polite">
+        {!chat.messages.length && <div className="empty-chat">
+          <Sparkles size={32}/><h1>What would you like to know?</h1>
+          <p>{selected ? selected.name : 'Search the six documents in the law library.'}</p>
+          <div className="examples">
+            {selected ? selected.topics.slice(0, 3).map(number => {
+              const name = ({ Act: 'Section', Rules: 'Rule', Regulations: 'Regulation' })[selected.type] + ' ' + number
+              return <button key={number} onClick={() => chat.send(name)}>{name}<ArrowUpRight size={17}/></button>
+            }) : prompts.map(([, query]) => <button key={query} onClick={() => chat.send(query)}>{query}<ArrowUpRight size={17}/></button>)}
+          </div>
+        </div>}
+        {chat.messages.map((message, i) => <Message key={chat.id + '-' + i} message={message}/>)}
+        {chat.loading && <p className="progress"><Sparkles size={19}/>Searching the library…</p>}
+        {!chat.loading && last?.isUser && <div className="retry">
+          <span>{chat.error || 'Response stopped.'}</span>
+          <button className="outline" onClick={() => chat.send(last.text, { retry: true, lawId: last.lawId || '' })}>
+            <RotateCcw size={15}/>Retry
+          </button>
+        </div>}
+      </div>
+    </div>
+    <div className="narrow input-area">
+      {!chat.saved && <p role="alert">Unable to save this conversation in this browser.</p>}
+      <Composer key={chat.id} onSend={chat.send} busy={chat.loading} cancel={chat.cancel}/>
+      <small>Archived texts only. Verify the PDF and current law. <Link to="/about">How answers work</Link></small>
+    </div>
+  </section>
+}

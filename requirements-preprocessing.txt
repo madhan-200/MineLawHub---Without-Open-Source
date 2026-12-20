@@ -1,0 +1,6 @@
+# Optional PDF extraction, data preparation, and historical ChromaDB export scripts.
+pdfplumber
+PyPDF2
+numpy
+nltk
+chromadb

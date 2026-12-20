@@ -12,6 +12,7 @@ import torch.optim as optim
 import torch.nn.functional as F
 import json
 import os
+from pathlib import Path
 import random
 import sys
 
@@ -22,11 +23,11 @@ from transformer_models import create_encoder, create_intent_classifier
 from train_bpe_tokenizer import BPETokenizer
 
 # ─── Configuration ─────────────────────────────────────────────
-CORPUS_PATH = r"c:\MineLawHub - sandbox\data\training\corpus.txt"
-INTENT_DATA_PATH = r"c:\MineLawHub - sandbox\data\training\intent_data.json"
-TOKENIZER_PATH = r"c:\MineLawHub - sandbox\backend\bpe_tokenizer.json"
-ENCODER_MODEL_PATH = r"c:\MineLawHub - sandbox\backend\transformer_encoder.pth"
-INTENT_MODEL_PATH = r"c:\MineLawHub - sandbox\backend\transformer_intent.pth"
+CORPUS_PATH = Path(__file__).resolve().parents[1] / "data/training/corpus.txt"
+INTENT_DATA_PATH = Path(__file__).resolve().parents[1] / "data/training/intent_data.json"
+TOKENIZER_PATH = Path(__file__).resolve().parents[1] / "backend/bpe_tokenizer.json"
+ENCODER_MODEL_PATH = Path(__file__).resolve().parents[1] / "backend/transformer_encoder.pth"
+INTENT_MODEL_PATH = Path(__file__).resolve().parents[1] / "backend/transformer_intent.pth"
 
 # Encoder training hyperparams
 ENCODER_EPOCHS = 30

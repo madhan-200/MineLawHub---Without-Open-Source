@@ -1,162 +1,101 @@
-import React from 'react';
-import { Box, Typography, Paper, Grid, Button, Chip } from '@mui/material';
-import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
-import GavelIcon from '@mui/icons-material/Gavel';
-import ChatIcon from '@mui/icons-material/Chat';
+import { useEffect, useRef, useState } from 'react'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
+import { ArrowLeft, ArrowUpRight, ChevronDown, FileText, Search, Sparkles } from 'lucide-react'
+import { Card, Illustration, Notice } from '../components/Controls'
+import { laws, getLaw, pdf, useResource } from '../api'
 
-const laws = [
-    {
-        name: 'The Mines Act, 1952',
-        shortName: 'MinesAct1952',
-        year: 1952,
-        color: '#1565c0',
-        description: 'Principal legislation regulating labour and safety in mines. Covers employment, health, safety, inspections, and penalties.',
-        keySections: ['Section 17 – Manager duties', 'Section 40 – Employment age', 'Section 46 – Women underground', 'Section 74 – Penalties'],
-        query: 'What is the Mines Act 1952?',
-    },
-    {
-        name: 'MCDR 2017',
-        shortName: 'MCDR_2017',
-        year: 2017,
-        color: '#2e7d32',
-        description: 'Mineral Conservation and Development Rules. Governs systematic mining, mineral conservation, and submission of mining plans.',
-        keySections: ['Rule 23 – Mining plan', 'Rule 27 – Annual returns', 'Rule 34 – Penalties', 'Rule 45 – Inspections'],
-        query: 'What are MCDR 2017 rules?',
-    },
-    {
-        name: 'Coal Mines Regulations, 2017',
-        shortName: 'CoalMinesReg',
-        year: 2017,
-        color: '#4e342e',
-        description: 'Comprehensive regulations for coal mine safety including ventilation, support, winding operations, and emergency procedures.',
-        keySections: ['Regulation 17 – Safety committee', 'Regulation 99 – Ventilation', 'Regulation 182 – Winding', 'Regulation 186 – Safety lamps'],
-        query: 'What are Coal Mines Regulations 2017?',
-    },
-    {
-        name: 'MMDR Act, 1957',
-        shortName: 'mmdr_act,1957',
-        year: 1957,
-        color: '#6a1b9a',
-        description: 'Mines and Minerals (Development and Regulation) Act. Framework for grant of mining leases, royalties, and mineral development.',
-        keySections: ['Section 4 – Prospecting licence', 'Section 5 – Mining lease', 'Section 9 – Royalties', 'Section 21 – Penalties'],
-        query: 'What is MMDR Act 1957?',
-    },
-    {
-        name: 'The Mines Rules, 1955',
-        shortName: 'MinesRules1955',
-        year: 1955,
-        color: '#e65100',
-        description: 'Detailed rules under the Mines Act covering working hours, leave, welfare amenities, and mine management structure.',
-        keySections: ['Rule 29 – Working hours', 'Rule 30 – Overtime', 'Rule 40 – Welfare', 'Rule 59 – Reports'],
-        query: 'What are the Mines Rules 1955?',
-    },
-    {
-        name: 'DGMS Technical Circulars',
-        shortName: 'dgms_tech_circular',
-        year: 2024,
-        color: '#c62828',
-        description: 'Technical circulars issued by the Director General of Mines Safety containing safety guidelines and operational directives.',
-        keySections: ['Safety procedures', 'Operational guidelines', 'Technical standards', 'Compliance requirements'],
-        query: 'What are DGMS safety circulars?',
-    },
-];
+function SearchBox({ value, set, placeholder }) {
+  return <label className="search"><Search size={19}/><input type="search" aria-label={placeholder}
+    placeholder={placeholder} value={value} onChange={e => set(e.target.value)}/></label>
+}
 
-const LawsPage = () => {
-    const navigate = useNavigate();
+export function LawsPage() {
+  const [params, setParams] = useSearchParams()
+  const filter = params.get('type') || 'All'
+  const query = params.get('q') || ''
+  function change(key, value) {
+    const next = new URLSearchParams(params)
+    if (value) next.set(key, value)
+    else next.delete(key)
+    setParams(next, { replace: true })
+  }
+  const visible = laws.filter(l => (filter === 'All' || l.type === filter) &&
+    [l.short, l.name, l.summary, ...l.aliases].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
+  return <div className="wrap page">
+    <div className="eyebrow"><i/> Reference collection</div>
+    <h1>Law library</h1>
+    <p className="lead">Browse six archived Indian mining laws. Open a document to search its provisions or ask a question.</p>
+    <div className="filters">
+      <SearchBox placeholder="Search by law, year or topic" value={query} set={value => change('q', value)}/>
+      <div className="tabs">{['All', 'Act', 'Rules', 'Regulations'].map(type =>
+        <button key={type} aria-pressed={filter === type} onClick={() => change('type', type)}>
+          {type === 'Act' ? 'Acts' : type}
+        </button>)}</div>
+    </div>
+    {visible.length > 0 ? <div className="cards">{visible.map(law => <Card key={law.id} law={law}/>)}</div>
+      : <div className="no-match"><p>No matching laws.</p><button className="outline" onClick={() => setParams({})}>Reset filters</button></div>}
+    <Notice/>
+  </div>
+}
 
-    const handleAsk = (query) => {
-        navigate(`/chat?q=${encodeURIComponent(query)}`);
-    };
-
-    return (
-        <Box sx={{ flex: 1, overflow: 'auto', bgcolor: 'background.default' }}>
-            {/* Header */}
-            <Box sx={{ textAlign: 'center', py: 5, px: 3 }}>
-                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-                    <GavelIcon sx={{ fontSize: 50, color: 'secondary.main', mb: 1 }} />
-                    <Typography variant="h4" sx={{ fontWeight: 800, color: 'text.primary', mb: 1 }}>
-                        Laws & Regulations Reference
-                    </Typography>
-                    <Typography variant="body1" sx={{ color: 'text.secondary', maxWidth: 600, mx: 'auto' }}>
-                        MineLawHub covers 6 Indian mining legislations. Explore each Act below and click "Ask About This Act" to start a conversation.
-                    </Typography>
-                </motion.div>
-            </Box>
-
-            {/* Law Cards */}
-            <Box sx={{ maxWidth: 1100, mx: 'auto', px: 3, pb: 6 }}>
-                <Grid container spacing={3}>
-                    {laws.map((law, i) => (
-                        <Grid item xs={12} sm={6} md={4} key={law.shortName}>
-                            <motion.div
-                                initial={{ opacity: 0, y: 30 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: i * 0.1 }}
-                            >
-                                <Paper
-                                    elevation={0}
-                                    sx={{
-                                        p: 3,
-                                        height: '100%',
-                                        display: 'flex',
-                                        flexDirection: 'column',
-                                        border: '1px solid',
-                                        borderColor: 'divider',
-                                        borderRadius: 3,
-                                        borderTop: `4px solid ${law.color}`,
-                                        transition: 'all 0.3s ease',
-                                        '&:hover': {
-                                            transform: 'translateY(-4px)',
-                                            boxShadow: '0 8px 30px rgba(0,0,0,0.12)',
-                                        },
-                                    }}
-                                >
-                                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-                                        <Typography variant="h6" sx={{ fontWeight: 700, color: 'text.primary', fontSize: '1rem' }}>
-                                            {law.name}
-                                        </Typography>
-                                        <Chip label={law.year} size="small" sx={{ bgcolor: law.color + '18', color: law.color, fontWeight: 600 }} />
-                                    </Box>
-
-                                    <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2, lineHeight: 1.5, flexGrow: 1 }}>
-                                        {law.description}
-                                    </Typography>
-
-                                    <Box sx={{ mb: 2 }}>
-                                        <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', display: 'block', mb: 0.5 }}>
-                                            Key Sections:
-                                        </Typography>
-                                        {law.keySections.map((s) => (
-                                            <Typography key={s} variant="caption" sx={{ display: 'block', color: 'text.secondary', pl: 1 }}>
-                                                • {s}
-                                            </Typography>
-                                        ))}
-                                    </Box>
-
-                                    <Button
-                                        variant="outlined"
-                                        size="small"
-                                        startIcon={<ChatIcon />}
-                                        onClick={() => handleAsk(law.query)}
-                                        sx={{
-                                            borderColor: law.color,
-                                            color: law.color,
-                                            fontWeight: 600,
-                                            borderRadius: 2,
-                                            '&:hover': { bgcolor: law.color + '10', borderColor: law.color },
-                                        }}
-                                    >
-                                        Ask About This Act →
-                                    </Button>
-                                </Paper>
-                            </motion.div>
-                        </Grid>
-                    ))}
-                </Grid>
-            </Box>
-        </Box>
-    );
-};
-
-export default LawsPage;
+export function LawPage({ chat }) {
+  const { lawId } = useParams()
+  const law = getLaw(lawId)
+  const [params, setParams] = useSearchParams()
+  const [query, setQuery] = useState('')
+  const selected = params.get('section')
+  const focus = useRef()
+  const { data, error, retry } = useResource(law && '/laws/' + law.id + '/provisions')
+  useEffect(() => {
+    if (selected && data) focus.current?.scrollIntoView({ block: 'start' })
+  }, [selected, data])
+  if (!law) return <Navigate to="/laws" replace/>
+  const filtered = data?.filter(p => {
+    const term = query.trim().toLowerCase()
+    if (/^\d+[a-z]?$/.test(term)) return p.number.toLowerCase() === term
+    return (p.section + ' ' + p.title + ' ' + p.text).toLowerCase().includes(term)
+  })
+  return <div className="wrap page reader">
+    <Link to="/laws" className="text-button"><ArrowLeft size={17}/>Law library</Link>
+    <section className={'law-head ' + law.id}>
+      <Illustration law={law}/>
+      <div className="tag">{law.type} · {law.year}</div>
+      <h1>{law.name}</h1>
+      <p>{law.edition || law.summary}</p>
+      <div className="actions">
+        <button className="primary" onClick={() => chat.open(null, law.id)}><Sparkles size={17}/>Ask about this law</button>
+        <a className="outline" href={pdf(law.id)} target="_blank" rel="noreferrer"><FileText size={17}/>Open PDF<ArrowUpRight size={15}/></a>
+      </div>
+    </section>
+    <Notice/>
+    <div className="reader-top">
+      <h2>Provisions {data && <small>({filtered.length})</small>}</h2>
+      <SearchBox value={query} set={setQuery} placeholder="Find by number or keyword"/>
+    </div>
+    {error ? <div role="alert"><p>Couldn’t load the document.</p><button onClick={retry} className="outline">Try again</button></div>
+      : !data ? <p role="status">Loading provisions…</p>
+      : <>
+        {!query && <div className="topics">
+          {data.filter(p => law.topics.includes(p.number)).map(p =>
+            <button className="outline" key={p.number} onClick={() => setParams({ section: p.number })}>{p.section}</button>)}
+        </div>}
+        {!filtered.length && <p>No matching provisions. Try another keyword or check the full PDF.</p>}
+        {filtered.map(p => {
+          const open = selected === p.number
+          return <article key={p.number} className="provision" ref={open ? focus : undefined}>
+            <button className="provision-title" aria-expanded={open}
+              onClick={() => setParams(open ? {} : { section: p.number }, { replace: true })}>
+              <span>{p.section}</span>{p.title}<ChevronDown size={18}/>
+            </button>
+            {open && <div className="provision-text">
+              <p className="extracted">{p.text.replace(/ (\(\d+\) )/g, '\n$1')}</p>
+              <div className="actions">
+                <a className="text-button" href={pdf(law.id, p.page)} target="_blank" rel="noreferrer">PDF page {p.page}<ArrowUpRight size={16}/></a>
+                <button className="text-button" onClick={() => chat.ask('What does ' + p.section + ' say?', law.id)}><Sparkles size={16}/>Ask about {p.section}</button>
+              </div>
+            </div>}
+          </article>
+        })}
+      </>}
+  </div>
+}

@@ -4,12 +4,13 @@ import torch.optim as optim
 import json
 import pickle
 import os
+from pathlib import Path
 import random
 
 # Configuration
-QA_DATA_PATH = r"c:\MineLawHub - sandbox\data\training\qa_data.json"
-MODEL_PATH = r"c:\MineLawHub - sandbox\backend\generator.pth"
-VOCAB_PATH = r"c:\MineLawHub - sandbox\backend\vocab_gen.pkl"
+QA_DATA_PATH = Path(__file__).resolve().parents[1] / "data/training/qa_data.json"
+MODEL_PATH = Path(__file__).resolve().parents[1] / "backend/generator.pth"
+VOCAB_PATH = Path(__file__).resolve().parents[1] / "backend/vocab_gen.pkl"
 EMBED_DIM = 128
 HIDDEN_DIM = 256
 MAX_LEN = 50

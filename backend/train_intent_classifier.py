@@ -3,13 +3,14 @@ import torch.nn as nn
 import torch.optim as optim
 import json
 import os
+from pathlib import Path
 from collections import Counter
 import pickle
 
 # Configuration
-DATA_PATH = r"c:\MineLawHub - sandbox\data\training\intent_data.json"
-MODEL_PATH = r"c:\MineLawHub - sandbox\backend\intent_classifier.pth"
-VOCAB_PATH = r"c:\MineLawHub - sandbox\backend\vocab_intent.pkl"
+DATA_PATH = Path(__file__).resolve().parents[1] / "data/training/intent_data.json"
+MODEL_PATH = Path(__file__).resolve().parents[1] / "backend/intent_classifier.pth"
+VOCAB_PATH = Path(__file__).resolve().parents[1] / "backend/vocab_intent.pkl"
 EMBED_DIM = 64
 HIDDEN_DIM = 32
 EPOCHS = 20

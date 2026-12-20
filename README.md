@@ -1,235 +1,87 @@
-# MineLawHub — AI-Powered Mining Law Chatbot
+# MineLawHub
 
-> **100% Custom Transformer Architecture (2025)** | 19.6M Parameters | Zero External APIs | Fully Offline
+Search six archived Indian mining law documents, ask questions in English and open each result at its starting PDF page. The rebuilt application uses a React interface, FastAPI and the project's own Transformer weights. It requires no external AI service, API key or running database.
 
-MineLawHub is an AI-powered chatbot for Indian Mining Laws built entirely with **custom Transformer neural networks trained from scratch**. No OpenAI, no Gemini, no pre-trained models — everything runs locally on your machine.
+## Start locally
 
----
+Use **Python 3.11 or 3.12** and **Node.js 22.12 or newer** with npm. Open a terminal in the folder containing `run.py`.
 
-## 🏗️ Architecture
-
-| Component | Technology | Details |
-|-----------|-----------|---------|
-| **Tokenizer** | Custom BPE | 8,000 subword vocabulary trained on mining law corpus |
-| **Encoder** | Transformer (RoPE + GQA + SwiGLU + RMSNorm) | 256-dim context-aware embeddings, 5M params |
-| **Reranker** | Cross-Encoder | Query-document relevance scoring, 98.7% accuracy |
-| **Decoder** | Transformer (Cross-Attention + Weight Tying) | Answer generation up to 200 tokens, 6M params |
-| **Intent Classifier** | Transformer Encoder + Linear | Legal query vs greeting detection, 100% accuracy |
-| **Search** | ChromaDB + Hybrid Search | Semantic + lexical + source-aware retrieval |
-| **Backend** | FastAPI + PyTorch | REST API serving all models |
-| **Frontend** | React + Material UI | Chatbot UI, Laws browser, About page |
-
----
-
-## 📂 Project Structure
-
-```
-MineLawHub/
-├── backend/
-│   ├── main.py                          # FastAPI server
-│   ├── custom_client.py                 # Transformer inference pipeline
-│   ├── search_engine.py                 # ChromaDB hybrid search
-│   ├── transformer_models.py            # All model architectures (PyTorch)
-│   ├── train_bpe_tokenizer.py           # BPE tokenizer training + class
-│   ├── train_transformer_encoder.py     # Encoder + Intent training
-│   ├── train_reranker.py                # Cross-Encoder Reranker training
-│   ├── train_decoder.py                 # Transformer Decoder training
-│   └── bpe_tokenizer.json              # Trained tokenizer (generated)
-├── frontend/
-│   ├── src/
-│   │   ├── pages/                       # HomePage, ChatPage, LawsPage, AboutPage
-│   │   ├── components/                  # Navbar, Sidebar, ChatWindow, etc.
-│   │   └── App.jsx                      # Main React app
-│   └── package.json
-├── data/
-│   ├── text/                            # 6 source law documents (.txt)
-│   └── training/                        # corpus.txt, intent_data.json, qa_data.json
-├── embeddings/
-│   └── rebuild_transformer_embeddings.py # ChromaDB rebuild script
-├── preprocessing/
-│   └── prepare_dataset.py               # Data preparation
-├── requirements.txt                     # Python dependencies
-├── .env.example                         # Environment config template
-└── README.md                            # This file
+```sh
+python run.py
 ```
 
----
+On Windows you can use `py -3.12 run.py`. On macOS or Linux use `python3 run.py` if needed. The first run needs internet access to install dependencies into `.venv` and `frontend/node_modules` and build the UI. Wait for Uvicorn to start, then open [MineLawHub](http://127.0.0.1:8000). Press Ctrl+C to stop. Use the same command to restart offline after setup.
 
-## 🚀 How to Run (Step-by-Step)
+- **Smaller installation** — `python run.py --lite` uses keyword and numbered lookup without PyTorch.
+- **After updating the source** — `python run.py --rebuild` refreshes dependencies and rebuilds the interface. Combine with `--lite` for keyword mode.
+- **Port already busy** — `python run.py --port 8050` starts on [port 8050](http://127.0.0.1:8050).
 
-### Prerequisites
+Try asking **What are the working hours below ground under the Mines Act?** Then open the section link to read the extract or choose the PDF page link. The law library supports title, topic, category and within-document searches. History keeps the last 20 conversations in this browser and supports existing MineLawHub chats. Each question runs independently. Pick a specific document to narrow results.
 
-- **Python 3.9+** (recommended: 3.10 or 3.11)
-- **Node.js 16+** and **npm**
-- **Git**
-- **~4GB disk space** (for models + ChromaDB index)
+## Collection and limits
 
----
+| Archived document | Indexed provisions |
+| --- | ---: |
+| The Mines Act, 1952 | 92 |
+| Coal Mines Regulations, 2017 | 260 |
+| Mines and Minerals (Development and Regulation) Act, 1957 | 57 |
+| Mineral Conservation and Development Rules, 2017 | 75 |
+| The Mines Rules, 1955 | 103 |
+| Metalliferous Mines Regulations, 1961 | 193 |
 
-### Step 1: Clone the Repository
+The 780 entries are extracted from the repository's English text. This is a research archive. The Mines Act copy is marked as modified through 1983. Text extraction can merge clauses, omit headings or introduce errors. The index excludes forms, schedules and several headings with ambiguous numbering. Page links point to the start of the matched provision, which can span several pages. A search miss does not establish that a provision does not exist.
 
-```bash
-git clone https://github.com/madhan-200/MineLawHub---Without-Open-Source.git
-cd MineLawHub---Without-Open-Source
+Always check the PDF, exceptions and current official material before making legal or safety decisions. See the [Directorate General of Mines Safety](https://www.dgms.gov.in/), its [legislative overview](https://www.dgms.gov.in/writereaddata/UploadFile/DGMS_GLANCE_07012026.pdf#page=4) and the [Ministry of Mines](https://mines.gov.in/acts-policies). The app does not retrieve current amendments or DGMS circulars.
+
+## Architecture
+
+- `data/laws.json` maps titles, aliases, English page ranges and suggested references to the six PDF/text pairs. `backend/library.py` parses their page markers and headings.
+- At startup, hybrid mode loads the bundled BPE tokenizer, encoder, classifier and reranker. It embeds provisions in small CPU batches and stores normalized 256-dimensional vectors in memory. The legacy ChromaDB export scripts remain optional. Requests no longer launch an indexing subprocess.
+- `backend/search_engine.py` gives exact numbered references priority. Other queries use weighted word and heading matches, encoder similarity and a cross-encoder rerank. The classifier labels unmatched questions. Answers show excerpts, with links to the sources. The experimental decoder can be run separately through `CustomClient.generate_with_transformer`. Free generation can produce unsupported text, so it is excluded from legal answers.
+- `frontend` uses Vite, React Router and bundled fonts and artwork. A local setup sends queries only to the local API. A hosted installation sends queries to its configured server. The API keeps no conversation database. Clearing history removes saved chats for the current browser origin.
+
+## Development and tests
+
+From the root, in an activated Python virtual environment, install `pip install -r requirements-dev.txt`. For development, run `python -m uvicorn backend.main:app --reload` and, in a second terminal, `cd frontend`, `npm ci`, then `npm start`. Open [the development UI](http://localhost:3000). Vite proxies `/api` to the backend on port 8000.
+
+```sh
+python -m unittest discover -s tests -v
+npm --prefix frontend test
+npm --prefix frontend run build
+python -m playwright install chromium
+python tests/browser_smoke.py
+python -m tests.check_pdf_pages
 ```
 
-### Step 2: Set Up Python Virtual Environment
+The browser check starts a temporary API on port 8136. Set `CHROMIUM_PATH` to use an existing Chromium executable. The final check requires Poppler's `pdftotext` and compares the first 16 normalized characters of every indexed provision with its linked PDF page. It does not verify the entire transcription or legal interpretation.
 
-```bash
-# Windows
-python -m venv venv
-.\venv\Scripts\Activate.ps1
+## API and hosting
 
-# Linux/Mac
-python3 -m venv venv
-source venv/bin/activate
+[API documentation](http://127.0.0.1:8000/docs) is available after startup. The original unprefixed endpoints remain available.
+
+| Endpoint | Purpose |
+| --- | --- |
+| POST `/api/chat` | Send `{"query":"Section 40","law_id":"mines-act"}`. The document filter is optional. |
+| POST `/api/embed-search` | Same request with optional `top_k` from 1 to 10. |
+| GET `/api/laws/{law_id}/provisions` | Read numbered provisions and page references. |
+| GET `/api/laws/{law_id}/pdf` | Open the local PDF with byte-range support. |
+| GET `/api/health` and `/api/stats` | Check service mode and indexed document counts. |
+
+For single-origin hosting, build the frontend and start `python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000 --workers 1` from the repository root. Each worker loads its own models. Small hosts can use `MINELAW_MODE=lexical` with `requirements-lite.txt`.
+
+For split hosting, `render.yaml` defines a Python service at repository root. Configure the Netlify base directory as `frontend` and set `VITE_API_URL` to the deployed API URL ending in `/api`. The previous `REACT_APP_API_URL` setting also works with an unprefixed API origin. Set `CORS_ORIGINS` on the backend to a comma-separated list of the actual frontend origins. Rebuild the UI when changing its API URL. Check host memory, startup time and both health routes before switching traffic.
+
+## Model development
+
+Training is optional. The four trained weight files and tokenizer are already included. Retraining overwrites these files, so experiment in a separate checkout. Run the following commands from the repository root with the full Python dependencies installed.
+
+```sh
+python backend/train_bpe_tokenizer.py
+python backend/train_transformer_encoder.py
+python backend/train_reranker.py
+python backend/train_decoder.py
 ```
 
-### Step 3: Install Python Dependencies
+For PDF extraction and legacy indexing scripts, also install `requirements-preprocessing.txt`. See [original model development notes](MODEL_DOCUMENTATION.md) for the initial experiments.
 
-```bash
-pip install -r requirements.txt
-```
-
-### Step 4: Train All Models (One-Time Setup)
-
-These scripts train the custom Transformer models from scratch. Run them in order:
-
-```bash
-cd backend
-
-# Step 4a: Train BPE Tokenizer (~30 seconds)
-python train_bpe_tokenizer.py
-
-# Step 4b: Train Transformer Encoder + Intent Classifier (~5-10 minutes)
-python train_transformer_encoder.py
-
-# Step 4c: Train Cross-Encoder Reranker (~3-5 minutes)
-python train_reranker.py
-
-# Step 4d: Train Transformer Decoder (~5-10 minutes)
-python train_decoder.py
-```
-
-After training, you should have these files in `backend/`:
-```
-bpe_tokenizer.json          # BPE tokenizer
-transformer_encoder.pth     # ~20 MB
-transformer_intent.pth      # ~14 MB
-reranker.pth                # ~20 MB
-transformer_decoder.pth     # ~24 MB
-```
-
-### Step 5: Build ChromaDB Embeddings (One-Time Setup)
-
-```bash
-cd ../embeddings
-python rebuild_transformer_embeddings.py
-```
-
-This creates `embeddings/chroma_store_v3/` with 6,281 indexed legal chunks.
-
-### Step 6: Start the Backend Server
-
-```bash
-cd ../backend
-python main.py
-```
-
-The API server starts at **http://localhost:8000**. You should see:
-```
-Loading Custom Transformer Models (2025 Architecture)...
-  ✓ Transformer Encoder loaded (4,999,424 params)
-  ✓ Intent Classifier loaded (3,556,994 params)
-  ✓ Cross-Encoder Reranker loaded (5,032,449 params)
-  ✓ Transformer Decoder loaded (6,049,024 params)
-✓ All custom Transformer models loaded successfully
-```
-
-### Step 7: Install Frontend Dependencies
-
-Open a **new terminal**:
-
-```bash
-cd frontend
-npm install
-```
-
-### Step 8: Start the Frontend
-
-```bash
-npm start
-```
-
-The React app opens at **http://localhost:3000**.
-
----
-
-## 🧪 Test Queries
-
-Try these in the chatbot:
-
-| Query | Expected Behavior |
-|-------|-------------------|
-| `What is the minimum age to work in mines?` | Section 40 — age limit |
-| `Can women work underground?` | Section 46 — women employment |
-| `What is mining act 1952?` | Act overview |
-| `Duties of mine manager` | Section 17 |
-| `What are penalties for violations?` | Sections 72A-74 |
-| `Hello` | Greeting response |
-
----
-
-## 📊 Model Training Results
-
-| Model | Parameters | Training Result |
-|-------|-----------|----------------|
-| Transformer Encoder | 4,999,424 | Loss: 1.64 → 0.04 (30 epochs) |
-| Intent Classifier | 3,556,994 | 100% accuracy (30 epochs) |
-| Cross-Encoder Reranker | 5,032,449 | 98.7% accuracy (20 epochs) |
-| Transformer Decoder | 6,049,024 | Loss: 8.1 → 1.96 (30 epochs) |
-| **Total** | **19,637,891** | |
-
----
-
-## 🔒 Privacy & Security
-
-- ✅ **No external APIs** — Zero calls to OpenAI, Gemini, or any cloud AI
-- ✅ **No pre-trained weights** — All models trained from scratch on our data
-- ✅ **No internet required** — Everything runs locally after setup
-- ✅ **No data leaves your machine** — All queries processed on-device
-
----
-
-## 🛠️ Tech Stack
-
-- **AI/ML**: PyTorch (custom Transformer models)
-- **Backend**: FastAPI, ChromaDB, Python
-- **Frontend**: React, Material UI, Framer Motion
-- **Tokenization**: Custom BPE (Byte Pair Encoding)
-
----
-
-## 📜 Mining Laws Covered
-
-1. Mines Act, 1952
-2. Mineral Conservation and Development Rules (MCDR), 2017
-3. Mines and Minerals (Development and Regulation) Act (MMDR), 1957
-4. Coal Mines Regulations, 2017
-5. Mines Rules, 1955
-6. Metalliferous Mines Regulations, 1961
-
----
-
-## 👥 Team
-
-| Name | Roll No | Contributions |
-|------|---------|--------------|
-| **Madhankumar S** | 7376222IT184 | Backend, Custom Transformer Models, Search Engine, Architecture |
-| **Jayatchana Aravind M** | 7376222IT159 | React Frontend, Data Collection, Law Validation, Testing |
-
----
-
-## 📝 License
-
-This project is for educational purposes — built as part of an academic project.
+Built by Madhankumar S and Jayatchana Aravind M.

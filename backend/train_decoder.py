@@ -11,6 +11,7 @@ import torch.nn as nn
 import torch.optim as optim
 import json
 import os
+from pathlib import Path
 import random
 import re
 import sys
@@ -21,10 +22,10 @@ from transformer_models import create_encoder, create_decoder
 from train_bpe_tokenizer import BPETokenizer
 
 # ─── Configuration ─────────────────────────────────────────────
-QA_DATA_PATH = r"c:\MineLawHub - sandbox\data\training\qa_data.json"
-TOKENIZER_PATH = r"c:\MineLawHub - sandbox\backend\bpe_tokenizer.json"
-ENCODER_MODEL_PATH = r"c:\MineLawHub - sandbox\backend\transformer_encoder.pth"
-DECODER_MODEL_PATH = r"c:\MineLawHub - sandbox\backend\transformer_decoder.pth"
+QA_DATA_PATH = Path(__file__).resolve().parents[1] / "data/training/qa_data.json"
+TOKENIZER_PATH = Path(__file__).resolve().parents[1] / "backend/bpe_tokenizer.json"
+ENCODER_MODEL_PATH = Path(__file__).resolve().parents[1] / "backend/transformer_encoder.pth"
+DECODER_MODEL_PATH = Path(__file__).resolve().parents[1] / "backend/transformer_decoder.pth"
 
 EPOCHS = 30
 BATCH_SIZE = 8

@@ -10,13 +10,14 @@ Usage:
 import json
 import re
 import os
+from pathlib import Path
 import sys
 from collections import Counter, defaultdict
 from typing import List, Dict, Tuple, Optional
 
 # ─── Configuration ─────────────────────────────────────────────
-CORPUS_PATH = r"c:\MineLawHub - sandbox\data\training\corpus.txt"
-TOKENIZER_PATH = r"c:\MineLawHub - sandbox\backend\bpe_tokenizer.json"
+CORPUS_PATH = Path(__file__).resolve().parents[1] / "data/training/corpus.txt"
+TOKENIZER_PATH = Path(__file__).resolve().parents[1] / "backend/bpe_tokenizer.json"
 VOCAB_SIZE = 8000          # Target vocabulary size
 MIN_FREQUENCY = 2          # Minimum pair frequency to merge
 MAX_CORPUS_CHARS = 2000000 # Limit corpus processing for speed
@@ -199,6 +200,7 @@ class BPETokenizer:
                  merges: Optional[List[Tuple[str, str]]] = None):
         self.vocab = vocab or {}
         self.merges = merges or []
+        self.ranks = {pair: rank for rank, pair in enumerate(self.merges)}
         self.inv_vocab = {v: k for k, v in self.vocab.items()}
         
         # Special token IDs
@@ -216,7 +218,13 @@ class BPETokenizer:
     
     def _apply_merges(self, chars: List[str]) -> List[str]:
         """Apply learned BPE merges to a list of characters."""
-        for pair in self.merges:
+        # Only apply merges present in this word, in their original training order.
+        while len(chars) > 1:
+            pairs = zip(chars, chars[1:])
+            rank = min((self.ranks[pair] for pair in pairs if pair in self.ranks), default=None)
+            if rank is None:
+                break
+            pair = self.merges[rank]
             i = 0
             new_chars = []
             while i < len(chars):

@@ -1,206 +1,124 @@
-"""
-FastAPI backend for MineLawHub.
-Provides endpoints for semantic search, web search, and chat functionality.
-"""
-
-from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-from typing import List, Dict, Optional
-import uvicorn
+"""API and optional single-origin production frontend. Start from the repository root."""
+from contextlib import asynccontextmanager
 import os
+from pathlib import Path
 
-from search_engine import SearchEngine
-from custom_client import CustomClient
+from fastapi import APIRouter, FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from .library import DATA, LAWS
+from .search_engine import SearchEngine
 
-# Initialize FastAPI app
-app = FastAPI(
-    title="MineLawHub API",
-    description="AI-powered Mining Law Chatbot System",
-    version="1.0.0"
-)
-
-# Configure CORS — allows Render frontend domain or localhost for dev
-cors_origins = os.environ.get("CORS_ORIGINS", "http://localhost:3000").split(",")
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=cors_origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-# Initialize clients (lazy loading)
-search_engine = None
-custom_client = None
+BUILD = Path(__file__).resolve().parents[1] / "frontend" / "build"
 
 
-def get_search_engine():
-    """Get or initialize search engine."""
-    global search_engine
-    if search_engine is None:
-        client = get_custom_client()
-        search_engine = SearchEngine(custom_client=client)
-    return search_engine
+@asynccontextmanager
+async def lifespan(app):
+    mode = os.getenv("MINELAW_MODE", "hybrid")
+    client = None
+    if mode == "hybrid":
+        from .custom_client import CustomClient
+        client = CustomClient()
+    elif mode != "lexical":
+        raise ValueError("MINELAW_MODE must be hybrid or lexical")
+    app.state.engine = SearchEngine(client)
+    app.state.mode = mode
+    yield
 
 
-def get_custom_client():
-    """Get or initialize Custom Local client."""
-    global custom_client
-    if custom_client is None:
-        custom_client = CustomClient()
-    return custom_client
-
-
-# Request/Response models
-class SearchRequest(BaseModel):
-    query: str
-    top_k: Optional[int] = 5
-
-
-class TavilySearchRequest(BaseModel):
-    query: str
-    max_results: Optional[int] = 5
+app = FastAPI(title="MineLawHub API", version="2.0.0", lifespan=lifespan)
+origins = os.getenv("CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",")
+app.add_middleware(CORSMiddleware, allow_origins=[s.strip() for s in origins if s.strip()],
+                   allow_methods=["GET", "POST"], allow_headers=["Content-Type", "Range"])
+router = APIRouter()
 
 
 class ChatRequest(BaseModel):
-    query: str
+    model_config = ConfigDict(str_strip_whitespace=True)
+    query: str = Field(min_length=1, max_length=600)
+    law_id: str | None = None
+
+    @field_validator("law_id")
+    @classmethod
+    def known_law(cls, value):
+        if value is not None and value not in LAWS:
+            raise ValueError("Unknown law")
+        return value
 
 
-class SearchResponse(BaseModel):
-    results: List[Dict]
-    total: int
+class SearchRequest(ChatRequest):
+    top_k: int = Field(default=5, ge=1, le=10)
 
 
-class TavilySearchResponse(BaseModel):
-    results: List[Dict]
-    total: int
+@router.get("/health")
+def health(request: Request):
+    return {"status": "healthy", "service": app.title, "version": app.version,
+            "mode": request.app.state.mode}
 
 
-class ChatResponse(BaseModel):
-    answer: str
-    citations: List[Dict]
-    used_chunks: Optional[List[Dict]] = None
-    intent: Optional[str] = None
+@router.get("/stats")
+def stats(request: Request):
+    return {"status": "operational", "mode": request.app.state.mode,
+            "database": {"total_documents": len(request.app.state.engine.entries),
+                         "laws": len(LAWS), "collection_name": "mining_law_docs", "status": "ready"}}
 
 
-# Endpoints
-@app.get("/")
-async def root():
-    """Root endpoint to verify server is running."""
-    return {
-        "status": "online",
-        "message": "Welcome to MineLawHub API",
-        "docs": "/docs"
-    }
+@router.post("/chat")
+def chat(body: ChatRequest, request: Request):
+    return request.app.state.engine.chat(body.query, body.law_id)
 
 
-@app.get("/health")
-async def health_check():
-    """Health check endpoint."""
-    return {
-        "status": "healthy",
-        "service": "MineLawHub API",
-        "version": "1.0.0"
-    }
+@router.post("/embed-search")
+def search(body: SearchRequest, request: Request):
+    matches = request.app.state.engine.search(body.query, body.top_k, body.law_id)
+    return {"results": matches, "total": len(matches)}
 
 
-@app.post("/embed-search", response_model=SearchResponse)
-async def embed_search(request: SearchRequest):
-    """
-    Semantic search using ChromaDB embeddings.
-    
-    Args:
-        request: SearchRequest with query and optional top_k
-        
-    Returns:
-        SearchResponse with results and metadata
-    """
-    try:
-        engine = get_search_engine()
-        results = engine.search(request.query, top_k=request.top_k)
-        
-        return SearchResponse(
-            results=results,
-            total=len(results)
-        )
-        
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Search error: {str(e)}")
+@router.get("/laws/{law_id}/pdf")
+def pdf(law_id: str):
+    if law_id not in LAWS:
+        raise HTTPException(404, "Unknown law")
+    path = DATA / "pdfs" / (LAWS[law_id]["file"] + ".pdf")
+    return FileResponse(path, media_type="application/pdf", filename=path.name,
+                        content_disposition_type="inline")
 
 
-# Removed Tavily search endpoints to maintain "No external AI" requirement
+@router.get("/laws/{law_id}/provisions")
+def provisions(law_id: str, request: Request):
+    if law_id not in LAWS:
+        raise HTTPException(404, "Unknown law")
+    return [dict(**p.metadata(), text=p.text)
+            for p in request.app.state.engine.entries if p.law_id == law_id]
 
 
-@app.post("/chat", response_model=ChatResponse)
-async def chat(request: ChatRequest):
-    """
-    Main chat endpoint using CUSTOM LOCAL MODELS only.
-    """
-    try:
-        client = get_custom_client()
-        
-        # Step 1: Classify intent using custom model
-        intent = client.classify_intent(request.query)
-        
-        context_chunks = None
-        engine = get_search_engine()
-        
-        # Step 2: Retrieve context based on intent (Local Only)
-        if intent == 'static_law' or len(request.query.split()) >= 3:
-            context_chunks = engine.search(request.query, top_k=5)
-            
-        # Step 3: Generate answer using custom Transformer models
-        result = client.generate_answer(
-            query=request.query,
-            context_chunks=context_chunks,
-            search_engine=engine
-        )
-        
-        # Step 4: Return response
-        return ChatResponse(
-            answer=str(result['answer']),
-            citations=result['citations'],
-            used_chunks=context_chunks,
-            intent=str(intent)
-        )
-        
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Chat error: {str(e)}")
+# Keep the original API endpoints for external clients.
+app.include_router(router, prefix="/api")
+app.include_router(router, include_in_schema=False)
 
 
-@app.get("/stats")
-async def get_stats():
-    """Get system statistics."""
-    try:
-        engine = get_search_engine()
-        stats = engine.get_collection_stats()
-        
-        return {
-            "database": stats,
-            "status": "operational"
-        }
-        
-    except Exception as e:
-        return {
-            "database": {"status": "error", "error": str(e)},
-            "status": "degraded"
-        }
+@app.get("/api")
+def root():
+    return {"status": "online", "message": "Welcome to MineLawHub API", "docs": "/docs"}
 
 
-if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 8000))
-    print("\n" + "="*60)
-    print("MineLawHub API Server")
-    print("="*60)
-    print(f"\nStarting server on http://0.0.0.0:{port}")
-    print(f"API documentation: http://localhost:{port}/docs")
-    print("\nPress Ctrl+C to stop\n")
-    
-    uvicorn.run(
-        "main:app",
-        host="0.0.0.0",
-        port=port,
-        reload=(os.environ.get("RENDER") is None)
-    )
+if (BUILD / "index.html").is_file():
+    app.mount("/assets", StaticFiles(directory=BUILD / "assets"), name="assets")
+
+    @app.get("/", include_in_schema=False)
+    @app.get("/chat", include_in_schema=False)
+    @app.get("/about", include_in_schema=False)
+    @app.get("/laws", include_in_schema=False)
+    @app.get("/laws/{law_id}", include_in_schema=False)
+    def frontend():
+        return FileResponse(BUILD / "index.html", headers={"Cache-Control": "no-cache"})
+
+    @app.get("/{filename}", include_in_schema=False)
+    def asset(filename: str):
+        if filename not in {"quarry.webp", "illustrations.webp", "mark.svg"}:
+            raise HTTPException(404)
+        return FileResponse(BUILD / filename)
+else:
+    app.get("/", include_in_schema=False)(root)

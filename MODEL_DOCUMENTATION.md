@@ -1,4 +1,6 @@
-# MineLawHub — Custom Transformer Models Documentation
+# MineLawHub — Original model development notes
+
+> Historical training and architecture notes. The metrics and flow below describe the original experiments. For the current runtime, limitations and commands, use the [README](README.md). The application now ranks provision extracts with the custom models and links to the PDFs. The decoder remains available for experimentation.
 
 > **For Team Review:** This document explains every custom AI model in our project.
 > Read this before the review so you can confidently explain how everything works.

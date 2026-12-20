@@ -1,355 +1,170 @@
-"""
-ChromaDB search engine for semantic retrieval.
-Handles vector similarity search for mining law documents.
-Uses Hybrid Search: Semantic + Lexical + Source-Aware boosting.
-"""
-
-import os
+"""Source-aware retrieval over the six packaged editions. No network calls or database service."""
+from collections import Counter
+from math import log
 import re
-from pathlib import Path
-from typing import List, Dict, Optional
-import chromadb
-from custom_client import CustomClient
+from threading import Lock
+
+from .library import LAWS, UNIT, load_library
+
+STOP = set("""a an the in at or to from it and for by into under with any who which where how when
+what this that there me tell please explain can could about are were was is should would do does
+have has on of as may must shall will be i my give show describe say says per your all
+indian india mines mine mining law laws rules rule regulations regulation act section provisions
+according requirements required allowed many much calculated minimum describe limit limits""".split())
+FORMS = {
+    "duties": "duty", "responsibilities": "responsibility", "penalties": "penalty",
+    "royalties": "royalty", "women": "woman", "children": "child", "working": "work",
+    "workers": "worker", "hours": "hour", "underground": "belowground",
+    "employed": "employment", "reports": "report", "reporting": "report",
+    "licence": "license", "licences": "license", "leases": "lease",
+}
+# Query vocabulary only. These terms influence ranking, never the text shown as law.
+EXPANSIONS = [
+    (r"\b(age|old|minor|child\w*|apprentice\w*|who can work)\b", "eighteen age employment"),
+    (r"\b(working hours|hours of work|hours can|weekly hours|work hours)\b", "work hour ground"),
+    (r"\b(underground|below ground)\b", "below ground belowground"),
+    (r"\b(report\w*|notif\w*)\b.*\baccident|\baccident\w*\b", "notice accident"),
+    (r"\b(punishment|punishable|fine|violation\w*|penalt\w*)\b", "penalty contravention"),
+    (r"\b(ppe|helmet\w*)\b", "personal protective equipment"),
+    (r"\bventilation\b", "standard ventilation"),
+    (r"\b(pay|paid)\b", "wage"),
+    (r"\b(responsibilit\w*|duties|duty)\b", "duties responsibility"),
+]
+REFERENCE = re.compile(r"\b(section|sec|rule|regulation|reg)[ .-]*(\d{1,3})-?([a-z])?\b", re.I)
+GREETING = re.compile(r"(hi|hey|hello|good (morning|afternoon|evening)|help|who are you|is anyone there|thanks?|thank you)[?!. ]*", re.I)
+CURRENT = re.compile(r"\b(latest|current(?:ly)?|updated|recent|today|circulars?|in force|still valid|new amendments?|20(?:2\d|3\d))\b", re.I)
+
+
+def terms(text):
+    words = re.findall(r"[a-z]{2,}", text.lower())
+    return [FORMS.get(w, w.rstrip("s") if len(w) > 4 and not w.endswith(("ss", "is", "us")) else w)
+            for w in words if w not in STOP]
+
+
+def source_for(query):
+    for phrase, law_id in sorted(ALIASES, key=lambda item: -len(item[0])):
+        if re.search(r"\b" + phrase + r"s?\b", query):
+            return law_id
+    return None
+
+
+ALIASES = [(alias, law["id"]) for law in LAWS.values() for alias in law["aliases"]]
+
+
+def excerpt(text, keywords, limit=850):
+    if len(text) <= limit:
+        return text
+    # Find the closest sentence in long provisions, retaining the surrounding text.
+    starts = [0] + [m.end() for m in re.finditer(r"(?<=[.;])\s+|\s+(?=\([a-z0-9]+\) )", text)]
+    start = max(starts, key=lambda pos: len(keywords.intersection(terms(text[pos:pos + 430]))))
+    if start < 360:
+        start = 0
+    end = start + limit
+    if end >= len(text):
+        return ("… " if start else "") + text[start:]
+    boundary = max(text.rfind(mark, start + limit // 2, end) for mark in (". ", "; "))
+    return ("… " if start else "") + text[start:boundary + 1 if boundary >= 0 else text.rfind(" ", start, end)] + " …"
 
 
 class SearchEngine:
-    """
-    Encapsulates ChromaDB retrieval logic for hybrid search.
-    """
-    
-    def __init__(self, chroma_path: Optional[str] = None, custom_client=None):
-        """
-        Initialize the search engine.
-        
-        Args:
-            chroma_path: Path to ChromaDB storage (optional)
-            custom_client: Shared CustomClient instance (avoids doubling memory)
-        """
-        if chroma_path is None:
-            script_dir = Path(__file__).parent.parent
-            chroma_path = str(script_dir / "embeddings" / "chroma_store_v3")
-            # If v3 doesn't exist, try to auto-rebuild it
-            if not os.path.exists(chroma_path):
-                print("ChromaDB store not found. Auto-rebuilding...")
-                self._auto_rebuild_chromadb(script_dir, chroma_path)
-            # Fallback to v2 if v3 still doesn't exist
-            if not os.path.exists(chroma_path):
-                chroma_path = str(script_dir / "embeddings" / "chroma_store_v2")
-        
-        print(f"Connecting to ChromaDB at {chroma_path}")
-        
-        self.chroma_path = chroma_path
-        # Use shared client if provided, otherwise create new (for standalone usage)
-        self.custom_client = custom_client if custom_client is not None else CustomClient()
-        self.client = None
-        self.collection = None
-        
-        # Source mapping: common query phrases -> ChromaDB source_file values
-        self.source_map = {
-            'mines act': 'MinesAct1952',
-            'mines act 1952': 'MinesAct1952',
-            'mcdr': 'MCDR_2017',
-            'mcdr 2017': 'MCDR_2017',
-            'mineral conservation': 'MCDR_2017',
-            'coal mines regulation': 'Coal_Mines_Regulation_2017_Noti',
-            'coal regulation': 'Coal_Mines_Regulation_2017_Noti',
-            'mine regulations 1961': 'MineRegulations1961_13092023',
-            'metalliferous': 'MineRegulations1961_13092023',
-            'mines rules': 'Mines_Rules_1955',
-            'mines rules 1955': 'Mines_Rules_1955',
-            'mmdr': 'mmdr_act,1957',
-            'mmdr act': 'mmdr_act,1957',
-            'mineral development': 'mmdr_act,1957',
-        }
-        
-        # Stop words to ignore during lexical matching
-        self.stop_words = {
-            'what', 'the', 'is', 'are', 'was', 'were', 'how', 'does',
-            'can', 'tell', 'about', 'explain', 'describe', 'which', 'who',
-            'and', 'for', 'this', 'that', 'with', 'from', 'have', 'has',
-            'been', 'will', 'would', 'could', 'should', 'may', 'might',
-            'shall', 'not', 'but', 'all', 'any', 'each', 'every',
-        }
-        
-        self._initialize_client()
-    
-    def _auto_rebuild_chromadb(self, project_root: Path, target_path: str):
-        """Auto-rebuild ChromaDB embeddings from source text files."""
-        try:
-            import subprocess
-            import sys
-            rebuild_script = project_root / "embeddings" / "rebuild_transformer_embeddings.py"
-            if rebuild_script.exists():
-                print(f"Running {rebuild_script}...")
-                subprocess.run(
-                    [sys.executable, str(rebuild_script)],
-                    cwd=str(project_root),
-                    check=True,
-                    timeout=600
-                )
-                print("✓ ChromaDB rebuild complete!")
-            else:
-                print(f"✗ Rebuild script not found at {rebuild_script}")
-        except Exception as e:
-            print(f"✗ Auto-rebuild failed: {e}")
-    
-    def _initialize_client(self):
-        """Initialize ChromaDB client and collection."""
-        try:
-            self.client = chromadb.PersistentClient(path=self.chroma_path)
-            self.collection = self.client.get_collection(name="mining_law_docs")
-            print(f"✓ Connected to ChromaDB at {self.chroma_path}")
-            print(f"✓ Collection contains {self.collection.count()} documents")
-        except Exception as e:
-            print(f"✗ Error initializing ChromaDB: {str(e)}")
-            print("Please run embeddings/rebuild_transformer_embeddings.py first.")
-            raise
-    
-    def _detect_target_source(self, query_lower: str) -> Optional[str]:
-        """Detect if query references a specific Act/Rule document. Supports fuzzy matching for typos."""
-        # Exact match first (sorted by length desc for longest match)
-        for phrase in sorted(self.source_map.keys(), key=len, reverse=True):
-            if phrase in query_lower:
-                return self.source_map[phrase]
-        
-        # Fuzzy match: check if any phrase has high character overlap with query
-        query_words = set(query_lower.split())
-        best_match = None
-        best_score = 0.0
-        
-        for phrase, source in self.source_map.items():
-            phrase_words = set(phrase.split())
-            # For each phrase word, find best matching query word by char overlap
-            word_scores = []
-            for pw in phrase_words:
-                best_word_score = 0.0
-                for qw in query_words:
-                    # Character bigram overlap
-                    pw_bigrams = set(pw[i:i+2] for i in range(len(pw)-1)) if len(pw) > 1 else {pw}
-                    qw_bigrams = set(qw[i:i+2] for i in range(len(qw)-1)) if len(qw) > 1 else {qw}
-                    if pw_bigrams or qw_bigrams:
-                        overlap = len(pw_bigrams & qw_bigrams) / max(len(pw_bigrams | qw_bigrams), 1)
-                        best_word_score = max(best_word_score, overlap)
-                word_scores.append(best_word_score)
-            
-            if word_scores:
-                avg_score = sum(word_scores) / len(word_scores)
-                if avg_score > best_score and avg_score > 0.5:  # 50% threshold
-                    best_score = avg_score
-                    best_match = source
-        
-        return best_match
-    
-    def _get_important_tokens(self, query: str) -> List[str]:
-        """Extract important query terms (remove stop words)."""
-        tokens = [t.lower() for t in query.split() if len(t) > 2]
-        return [t for t in tokens if t not in self.stop_words]
-    
-    def search(self, query: str, top_k: int = 5) -> List[Dict]:
-        """
-        Perform robust hybrid search:
-        1. Semantic (ChromaDB vector similarity)
-        2. Lexical (exact keyword matching via ChromaDB where_document)
-        3. Source-Aware boosting (if query references a specific Act)
-        """
-        try:
-            query_lower = query.lower()
-            query_embedding = self.custom_client.get_embedding(query)
-            target_source = self._detect_target_source(query_lower)
-            important_tokens = self._get_important_tokens(query)
-            
-            candidates = {}  # doc_id -> candidate dict (deduplication)
-            
-            # --- STAGE 1: Semantic Retrieval (broad pool) ---
-            semantic_results = self.collection.query(
-                query_embeddings=[query_embedding],
-                n_results=min(top_k * 6, self.collection.count()),
-                include=['documents', 'metadatas', 'distances']
-            )
-            
-            if semantic_results['ids'] and len(semantic_results['ids']) > 0:
-                for i in range(len(semantic_results['ids'][0])):
-                    doc_id = semantic_results['ids'][0][i]
-                    candidates[doc_id] = {
-                        'text': semantic_results['documents'][0][i],
-                        'metadata': semantic_results['metadatas'][0][i],
-                        'semantic_score': 1.0 / (1.0 + semantic_results['distances'][0][i]),
-                        'lexical_score': 0.0,
-                        'source_boost': 0.0
-                    }
-            
-            # --- STAGE 2: Lexical Retrieval (keyword filter via ChromaDB) ---
-            if important_tokens:
-                for token in important_tokens[:3]:
-                    try:
-                        lexical_results = self.collection.get(
-                            where_document={"$contains": token},
-                            include=['documents', 'metadatas'],
-                            limit=top_k * 4
-                        )
-                        if lexical_results['ids']:
-                            for j in range(len(lexical_results['ids'])):
-                                doc_id = lexical_results['ids'][j]
-                                if doc_id not in candidates:
-                                    candidates[doc_id] = {
-                                        'text': lexical_results['documents'][j],
-                                        'metadata': lexical_results['metadatas'][j],
-                                        'semantic_score': 0.0,
-                                        'lexical_score': 0.0,
-                                        'source_boost': 0.0
-                                    }
-                    except Exception:
-                        pass
-            
-            # --- STAGE 2b: Source-filtered retrieval ---
-            if target_source:
-                try:
-                    source_results = self.collection.get(
-                        where={"source_file": target_source},
-                        include=['documents', 'metadatas'],
-                        limit=top_k * 4
-                    )
-                    if source_results['ids']:
-                        for j in range(len(source_results['ids'])):
-                            doc_id = source_results['ids'][j]
-                            if doc_id not in candidates:
-                                candidates[doc_id] = {
-                                    'text': source_results['documents'][j],
-                                    'metadata': source_results['metadatas'][j],
-                                    'semantic_score': 0.0,
-                                    'lexical_score': 0.0,
-                                    'source_boost': 0.0
-                                }
-                except Exception:
-                    pass
-            
-            # --- STAGE 2c: Section-Keyword Expansion ---
-            # For common query patterns, inject targeted legal phrases
-            import re
-            section_keywords = []
-            if re.search(r'\b(work|employ\w*|age|eighteen|child|minor|who can)\b', query_lower):
-                section_keywords.extend(['Employment of persons', 'eighteen years', 'Employment of women'])
-            if re.search(r'\b(women|woman|female|underground)\b', query_lower):
-                section_keywords.append('Employment of women')
-            if re.search(r'\b(safety|accident\w*|danger\w*|injur\w*)\b', query_lower):
-                section_keywords.extend(['Notice of accidents', 'causes of danger', 'safety of persons'])
-            if re.search(r'\b(penalt\w*|fine\w*|offence\w*|violation\w*|punish\w*|imprison\w*)\b', query_lower):
-                section_keywords.extend(['Enhanced penalty', 'contravention', 'shall be punishable', 'imprisonment'])
-            if re.search(r'\b(hours|shift|overtime|weekly)\b', query_lower):
-                section_keywords.extend(['Hours of work', 'Extra wages for overtime'])
-            if re.search(r'\b(inspect\w*|examin\w*)\b', query_lower):
-                section_keywords.extend(['Powers of Inspectors', 'Medical appliance'])
-            # Section-specific queries (e.g., "What is Section 40?")
-            sec_match = re.search(r'\b(?:section|rule|regulation)\s+(\d+[A-Z]?)\b', query_lower)
-            if sec_match:
-                sec_num = sec_match.group(1)
-                section_keywords.append(f'{sec_num}.')
-            
-            keyword_expansion_ids = set()
-            for phrase in section_keywords:
-                try:
-                    phrase_results = self.collection.get(
-                        where_document={"$contains": phrase},
-                        include=['documents', 'metadatas'],
-                        limit=5
-                    )
-                    if phrase_results['ids']:
-                        for j in range(len(phrase_results['ids'])):
-                            doc_id = phrase_results['ids'][j]
-                            keyword_expansion_ids.add(doc_id)
-                            if doc_id not in candidates:
-                                candidates[doc_id] = {
-                                    'text': phrase_results['documents'][j],
-                                    'metadata': phrase_results['metadatas'][j],
-                                    'semantic_score': 0.0,
-                                    'lexical_score': 0.0,
-                                    'source_boost': 0.0
-                                }
-                except Exception:
-                    pass
-            
-            # --- STAGE 3: Score all candidates ---
-            for doc_id, c in candidates.items():
-                text_lower = c['text'].lower()
-                text_raw = c['text']
-                source = c['metadata'].get('source_file', '')
-                
-                # Lexical score: fraction of important query tokens found in text
-                if important_tokens:
-                    matches = sum(1 for t in important_tokens if t in text_lower)
-                    c['lexical_score'] = matches / len(important_tokens)
-                
-                # Source boost: if query specifically references this Act/Rule
-                if target_source and source == target_source:
-                    c['source_boost'] = 1.0
-                
-                # --- FORM-CONTENT PENALTY ---
-                # Penalize chunks that look like fill-in-the-blank forms
-                import re
-                blank_count = len(re.findall(r'[.\u2026]{4,}|_{4,}', text_raw))
-                form_penalty = 1.0
-                if blank_count >= 3:
-                    form_penalty = 0.2  # Heavy penalty for form content
-                elif blank_count >= 1:
-                    form_penalty = 0.5  # Moderate penalty
-                
-                # --- GARBLED/NON-ENGLISH TEXT PENALTY ---
-                # Penalize chunks with non-ASCII or garbled text patterns
-                non_ascii = sum(1 for ch in text_raw[:300] if ord(ch) > 127)
-                # Also check for garbled Hindi-encoded patterns (consecutive consonants)
-                import re as re2
-                garbled = len(re2.findall(r'[Hkjvl]{3,}|[\u00b9\u00b5\u00ba\u00b6]', text_raw[:300]))
-                if non_ascii > 5 or garbled > 2:
-                    form_penalty *= 0.05  # Near-zero for garbled text
-                
-                # --- FINAL HYBRID SCORE ---
-                # Keyword expansion boost for directly matched section chunks
-                kw_boost = 0.8 if doc_id in keyword_expansion_ids else 0.0
-                
-                if target_source:
-                    c['final_score'] = (
-                        0.25 * c['semantic_score'] +
-                        0.35 * c['lexical_score'] +
-                        0.40 * c['source_boost'] +
-                        kw_boost
-                    ) * form_penalty
-                else:
-                    c['final_score'] = (
-                        0.50 * c['semantic_score'] +
-                        0.50 * c['lexical_score'] +
-                        kw_boost
-                    ) * form_penalty
-            
-            # Sort by final hybrid score
-            ranked = sorted(candidates.values(), key=lambda x: x['final_score'], reverse=True)
-            
-            return [
-                {'text': c['text'], 'metadata': c['metadata'], 'score': c['final_score']}
-                for c in ranked[:top_k]
-            ]
-            
-        except Exception as e:
-            print(f"✗ Search error: {str(e)}")
+    def __init__(self, custom_client=None):
+        self.entries = load_library()
+        self.client = custom_client
+        self.inference = Lock()
+        self.headings = [set(terms(p.title)) for p in self.entries]
+        self.tokens = [Counter(terms(p.text)) for p in self.entries]
+        frequencies = Counter(w for row in self.tokens for w in row)
+        self.idf = {w: log(1 + (len(self.entries) + 1) / (n + 1)) for w, n in frequencies.items()}
+        self.avg_size = sum(row.total() for row in self.tokens) / len(self.entries)
+        if self.client:
+            self.client.index([p.text for p in self.entries])
+
+    def search(self, query, top_k=5, law_id=None):
+        q = query.lower().replace("&", "and")
+        source = source_for(q)
+        if law_id and source and source != law_id:
             return []
-    
-    def get_collection_stats(self) -> Dict:
-        """
-        Get statistics about the document collection.
-        
-        Returns:
-            Dictionary with collection statistics
-        """
-        try:
-            count = self.collection.count()
-            return {
-                'total_documents': count,
-                'collection_name': 'mining_law_docs',
-                'status': 'ready'
-            }
-        except Exception as e:
-            return {
-                'total_documents': 0,
-                'collection_name': 'mining_law_docs',
-                'status': 'error',
-                'error': str(e)
-            }
+        source = law_id or source
+        if not source and re.search(r"\bcoal\b", q):
+            source = "coal"
+        ref = REFERENCE.search(q)
+        unit = number = None
+        if ref:
+            unit = {"sec": "Section", "reg": "Regulation"}.get(ref[1], ref[1].title())
+            number = ref[2] + (ref[3] or "").upper()
+        if source:
+            for alias in sorted(LAWS[source]["aliases"], key=len, reverse=True):
+                q = re.sub(r"\b" + alias + r"s?\b", "", q)
+        words = set(terms(REFERENCE.sub("", q)))
+        expand = set()
+        for pattern, synonyms in EXPANSIONS:
+            if re.search(pattern, q):
+                expand.update(terms(synonyms))
+        if source and not words and not expand and not ref:
+            number = "1"
+        if not number and not (words | expand):
+            return []
+        weights = {w: self.idf.get(w, 0) * (1 if w in words else .6) for w in sorted(words | expand)}
+        candidates = []
+        for i, p in enumerate(self.entries):
+            if source and p.law_id != source:
+                continue
+            if number:
+                if p.number == number and (not unit or UNIT[LAWS[p.law_id]["type"]] == unit):
+                    candidates.append((i, 100.0))
+                continue
+            row = self.tokens[i]
+            hits = (row.keys() | self.headings[i]) & weights.keys()
+            if not hits:
+                continue
+            if len(words) >= 2 and not expand and len(words.intersection(hits)) <= len(words) / 2:
+                continue
+            length = .35 + .65 * row.total() / self.avg_size
+            score = sum(weight * (2.2 * row[w] / (row[w] + 1.2 * length)
+                                   + (3 if w in self.headings[i] else 0))
+                        for w, weight in weights.items() if w in hits)
+            if words and words <= self.headings[i]:
+                score += 7
+            # Prefer a focused heading over a tangential mention or specialised exception.
+            heading = self.headings[i]
+            score += 5 * len(heading.intersection(hits)) / max(len(heading), 1)
+            if (heading & {"assistant", "penalty"}) - (words | expand):
+                score *= .65
+            if score > 0:
+                candidates.append((i, score))
+        if candidates and self.client and not number:
+            # Serialize model work on small hosts. Exact citations cannot be displaced by a model.
+            with self.inference:
+                semantic = self.client.similarities(query)
+                ranked = sorted(((i, s + 4 * semantic[i]) for i, s in candidates),
+                                key=lambda pair: -pair[1])[:max(top_k, 10)]
+                scores = self.client.rerank(query, [self.entries[i].text for i, _ in ranked])
+            candidates = [(i, s + 2 * r) for (i, s), r in zip(ranked, scores)]
+        results = []
+        for i, score in sorted(candidates, key=lambda pair: -pair[1])[:top_k]:
+            p = self.entries[i]
+            results.append(dict(text=excerpt(p.text, words | expand), metadata=p.metadata(),
+                                score=round(score, 4)))
+        return results
+
+    def chat(self, query, law_id=None):
+        if GREETING.fullmatch(query):
+            return dict(answer="Hello! Ask me about a topic or a numbered provision, such as Section 40 of the Mines Act.",
+                        citations=[], used_chunks=[], intent="general_query")
+        if CURRENT.search(query):
+            return dict(answer="This collection contains six archived documents. I can’t verify current requirements, amendments or DGMS circulars. Check the official sources linked below.",
+                        citations=[], used_chunks=[], intent="current_law")
+        matches = self.search(query, 3, law_id)
+        if not matches:
+            intent = "general_query"
+            if self.client:
+                with self.inference:
+                    intent = self.client.classify_intent(query)
+            return dict(answer="I couldn’t find a matching provision in the selected documents. Try a law name and section number, or change the document filter.",
+                        citations=[], used_chunks=[], intent=intent)
+        best = matches[0]
+        meta = best["metadata"]
+        citations = [dict(type="document", source=m["metadata"]["source_file"], **m["metadata"])
+                     for m in matches if m["score"] >= .47 * best["score"]]
+        return dict(answer=f"{meta['name']} · {meta['section']}\n\n{best['text']}",
+                    citations=citations, used_chunks=matches, intent="static_law")

@@ -103,3 +103,6 @@ workflow_diagram.png
 .coverage
 htmlcov/
 .pytest_cache/
+
+# Local launcher
+.venv/

@@ -17,8 +17,8 @@ def get_chunks(text, chunk_size=500):
     return chunks
 
 def prepare_dataset():
-    data_dir = Path(r"c:\MineLawHub - sandbox\data\cleaned")
-    output_dir = Path(r"c:\MineLawHub - sandbox\data\training")
+    data_dir = Path(__file__).resolve().parents[1] / "data/cleaned"
+    output_dir = Path(__file__).resolve().parents[1] / "data/training"
     output_dir.mkdir(exist_ok=True)
     
     all_chunks = []

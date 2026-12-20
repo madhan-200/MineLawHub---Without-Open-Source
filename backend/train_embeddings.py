@@ -4,12 +4,13 @@ import torch.optim as optim
 from collections import Counter
 import pickle
 import os
+from pathlib import Path
 import random
 
 # Configuration
-CORPUS_PATH = r"c:\MineLawHub - sandbox\data\training\corpus.txt"
-MODEL_PATH = r"c:\MineLawHub - sandbox\backend\word2vec.pth"
-VOCAB_PATH = r"c:\MineLawHub - sandbox\backend\vocab_w2v.pkl"
+CORPUS_PATH = Path(__file__).resolve().parents[1] / "data/training/corpus.txt"
+MODEL_PATH = Path(__file__).resolve().parents[1] / "backend/word2vec.pth"
+VOCAB_PATH = Path(__file__).resolve().parents[1] / "backend/vocab_w2v.pkl"
 EMBED_DIM = 128
 WINDOW_SIZE = 5
 EPOCHS = 100

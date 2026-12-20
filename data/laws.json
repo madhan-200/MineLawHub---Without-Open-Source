@@ -1,0 +1,45 @@
+[
+  {
+    "id": "mines-act", "file": "MinesAct1952", "type": "Act", "year": 1952,
+    "name": "The Mines Act, 1952", "short": "The Mines Act",
+    "summary": "Working hours, safety and employment in mines.",
+    "edition": "Historical copy modified through 1983.",
+    "aliases": ["mines act", "mine act", "mining act"],
+    "pages": [1, 33], "topics": ["18", "23", "30", "31", "33", "40", "46"]
+  },
+  {
+    "id": "coal", "file": "Coal_Mines_Regulation_2017_Noti", "type": "Regulations", "year": 2017,
+    "name": "Coal Mines Regulations, 2017", "short": "Coal Mines Regulations",
+    "summary": "Coal mine operations, ventilation and safety.",
+    "aliases": ["coal mines regulations", "coal mine regulations", "coal regulations", "cmr", "coal mines", "coal mine"],
+    "pages": [160, 277], "topics": ["29", "44", "79", "104", "153", "239"]
+  },
+  {
+    "id": "mmdr", "file": "mmdr_act,1957", "type": "Act", "year": 1957,
+    "name": "Mines and Minerals (Development and Regulation) Act, 1957", "short": "MMDR Act",
+    "summary": "Mining leases, mineral rights and royalties.",
+    "aliases": ["mines and minerals", "mmdr", "mineral development act"],
+    "pages": [4, 29], "topics": ["4", "5", "8A", "9", "9B", "21"]
+  },
+  {
+    "id": "mcdr", "file": "MCDR_2017", "type": "Rules", "year": 2017,
+    "name": "Mineral Conservation and Development Rules, 2017", "short": "MCDR",
+    "summary": "Mining plans, mineral conservation and site closure.",
+    "aliases": ["mcdr", "mineral conservation"],
+    "pages": [1, 40], "topics": ["11", "22", "23", "24", "35", "45"]
+  },
+  {
+    "id": "mines-rules", "file": "Mines_Rules_1955", "type": "Rules", "year": 1955,
+    "name": "The Mines Rules, 1955", "short": "The Mines Rules",
+    "summary": "Medical examinations, first aid and worker welfare.",
+    "aliases": ["mines rules", "mine rules"],
+    "pages": [1, 25], "topics": ["29B", "29T", "30", "42", "64", "72"]
+  },
+  {
+    "id": "metalliferous", "file": "MineRegulations1961_13092023", "type": "Regulations", "year": 1961,
+    "name": "Metalliferous Mines Regulations, 1961", "short": "Metalliferous Mines Regulations",
+    "summary": "Metal mine workings, equipment and ventilation.",
+    "aliases": ["metalliferous", "metal mines", "mmr", "mine regulations 1961"],
+    "pages": [1, 112], "topics": ["3", "82", "106", "131", "145", "150"]
+  }
+]
