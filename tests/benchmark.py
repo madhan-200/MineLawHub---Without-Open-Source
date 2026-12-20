@@ -34,7 +34,14 @@ def cases():
             continue
         expected, *questions = row.split("|")
         for q in questions:
-            yield "topic" if ":" in expected else "handling", q, expected, None
+            category = (
+                "overview"
+                if expected.startswith("overview/")
+                else "topic"
+                if ":" in expected
+                else "handling"
+            )
+            yield category, q, expected, None
 
 
 def run():
@@ -47,7 +54,16 @@ def run():
         response = engine.chat(q)
         citations = response["citations"]
         ids = [c["law_id"] + ":" + c["number"] for c in citations]
-        if expected == "none":
+        if category == "overview":
+            key = expected.split("/")[1]
+            ok = (
+                response["intent"] == "overview"
+                and len(ids) == 4
+                and ids[0] == key + ":1"
+                and all(i.startswith(key + ":") for i in ids)
+                and bool(response["cards"][0]["summary"])
+            )
+        elif expected == "none":
             ok = not ids and not response["choices"]
         elif expected in ("clarify", "current_law"):
             ok = (

@@ -19,7 +19,7 @@ TOPICS = [
         "osh:27 central:69 mines-act:33",
     ),
     (
-        r"minimum age|बच्चे|how old|age limit|age to|underage|teenager|minor child|apprentice|child(?:ren)? (?:labou?r|work)|who can work|(?:1[0-9]) ?(?:year|yr|yo)|vayas|vayath|vayad|வயது|வயதில்|வயச|பயிற்சியாளர்|उम्र|आयु|प्रशिक्षु|नाबालिग",
+        r"minimum age|age (?:enna|ena|evlo|evvalo)|age restriction|age requirement|minimum working age|age criteria|बच्चे|how old|age limit|age to|underage|teenager|minor child|apprentice|child(?:ren)? (?:labou?r|work)|who can work|(?:1[0-9]) ?(?:year|yr|yo)|vayas|vayath|vayad|வயது|வயதில்|வயச|பயிற்சியாளர்|उम्र|आयु|प्रशिक्षु|नाबालिग",
         "osh:70 mines-act:40",
     ),
     (r"compensatory|comp off|ஈடு விடுப்பு|प्रतिपूरक", "osh:26 central:68 mines-act:29"),
@@ -36,7 +36,7 @@ TOPICS = [
         "osh:32 mines-act:52",
     ),
     (
-        r"(?:working|work|daily|weekly|shift|duty|maximum|max) hours?|hours (?:of work|can|per|a day|daily|a week)|how long can.*(?:work|shift)|shift (?:length|duration|timing)|hours? (?:underground|below ground|a day|a week)|how many hours|ethana hours|evlo hours|வேலை நேர|வேலைநேர|பணி நேர|எத்தனை மணி|ethana mani|evlo neram|evvalavu neram|कितने घंटे|काम के घंटे|कार्य समय|काम का समय",
+        r"(?:working|work|daily|weekly|shift|duty|maximum|max) hours?|hours (?:of work|can|per|a day|daily|a week)|how long can.*(?:work|shift)|shift (?:length|duration|timing)|hours? (?:underground|below ground|a day|a week)|how many hours|வேலை நேர|வேலைநேர|பணி நேர|எத்தனை மணி|(?:evlo|evvalo|ethana|evvalavu) (?:neram|mani|hours?)|velai neram|work timing|कितने घंटे|काम के घंटे|कार्य समय|काम का समय",
         "osh:25 central:64 mines-act:31 mines-act:30",
     ),
     (
@@ -101,10 +101,22 @@ OFF_TOPIC = re.compile(
 LANG = {
     "ta": r"[\u0b80-\u0bff]",
     "hi": r"[\u0900-\u097f]",
-    "ta-Latn": r"\b(?:enna|ena|epdi|eppadi|evlo|evvalavu|evvalo|evvalavu|ethana|ethanai|vayas\w*|suranga\w*|vela[i]?|panna\w*|kudineer|vibath\w*|kedaikum|sollu|solu|sollunga|irukka|sambalam|kidaikkum|theriyuma|venum|eppo|vaaram|neram|evolo|ku|la|pathi)\b",
+    "ta-Latn": r"\b(?:enna|ena|epdi|eppadi|evlo|evvalavu|evvalo|ethana|ethanai|vayas\w*|suranga\w*|vela[i]?|panna\w*|kudineer|vibath\w*|kedaikum|sollu|solu|sollunga|irukka|sambalam|kidaikkum|theriyuma|venum|adhula|athula|idhula|ithula|adhu|idhu|intha|indha|pati|patti|patri|pattri|solluthu|solludhu|artham|edhuku|ethuku|sollungalen|sollava|solli|solunga|iruku|irukku|ippo|edhu|yaaru|yaar|ennaanu|enanu|na|eppo|vaaram|neram|evolo|ku|la|pathi)\b",
 }
 ALIASES = {
+    "சுரங்கச் சட்டத்தை": "mines act",
+    "சுரங்க சட்டத்தை": "mines act",
+    "சுரங்கச் சட்டத்தின்": "mines act",
+    "சுரங்கச் சட்டத்தில்": "mines act",
+    "சுரங்க விதிகள்": "mines rules",
     "சுரங்கச் சட்டம்": "mines act",
+    "சுரங்கச்சட்டம்": "mines act",
+    "மைன்ஸ் ஆக்ட்": "mines act",
+    "மைனிங் ஆக்ட்": "mines act",
+    "माइंस एक्ट": "mines act",
+    "माइनिंग एक्ट": "mines act",
+    "खान कानून": "mines act",
+    "खान नियम": "mines rules",
     "சுரங்க சட்டம்": "mines act",
     "खान अधिनियम": "mines act",
     "खदान अधिनियम": "mines act",
@@ -132,12 +144,28 @@ ALIASES = {
 
 def normalize(text):
     q = unicodedata.normalize("NFKC", text).lower().replace("&", " and ")
+    # Split compact edition names and common romanised Tamil suffixes without
+    # splitting identifiers such as MMDR 8A or the section suffix in 29B.
+    q = re.sub(r"\b(mines?|min{1,2}ing)(?=act\b|act\d)", r"\1 ", q)
+    q = re.sub(r"\b(act|code|rules|mmr|cmr|mmdr|mcdr|oshwc|osh)(?=\d)", r"\1 ", q)
+    q = re.sub(r"(\d)(?=na\b|la\b|ku\b|enna\b|ena\b|section\b)", r"\1 ", q)
+    q = re.sub(
+        r"\bmin{1,2}ing\s+(?:actt?|atc)\b|\bmines?\s+(?:actt|atc)\b|\bsuranga sattam\b",
+        "mines act",
+        q,
+    )
+    q = re.sub(
+        r"\b(?:tanglish|tamil|hindi|english)(la)\b", lambda m: m[0][:-2] + " la", q
+    )
     lang = next((k for k, v in LANG.items() if re.search(v, q)), "en")
     q = re.sub(
         "|".join(map(re.escape, sorted(ALIASES, key=len, reverse=True))),
         lambda m: " " + ALIASES[m[0]] + " ",
         q,
     )
+    q = re.sub(r"\b(?:mines?|mining) (?:sattam|a[cg]tu)\b", "mines act", q)
+    q = re.sub(r"\b(?:mines?|mining) law (?=1952\b)", "mines act ", q)
+    q = re.sub(r"\b(?:19|20)[0-9]{2}\s*(?:ல|ல்|இல்|ஆம்|ம்)\s", lambda m: m[0][:4] + " ", q)
     q = re.sub(r"\b(?:non[- ]coal)\b", "noncoal", q)
     q = re.sub(r"\b(section|regulation|rule|sec|reg)\s+(?:no\.?|number)\s*", r"\1 ", q)
     q = re.sub(r"[–—,()/\-]+", " ", q)

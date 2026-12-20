@@ -48,3 +48,17 @@ coal:153+metalliferous:131|Compare coal mines and metalliferous mines ventilatio
 mines-act:40+osh:70|Mines Act Section 40 and OSH Code Section 70
 none|What is the minimum age for school admissions?|When do I retire?
 current_law|Is this in effect now?
+# Whole-document queries are checked separately from individual provisions.
+overview/mines-act|mining act 1952 na ena|can you tell about Mining Act 1952|minesact1952|What is the Mines Act, 1952?|Mines Act|Tell me about the Mining Act in simple terms|What are the key features of the Mines Act 1952?|Mining act 1952na enna bro|minning act 1952 pathi sollunga|1952 mining act|mines act 1952 la enna iruku|explain the indian mines act of 1952|சுரங்கச் சட்டம் 1952 என்றால் என்ன?|खान अधिनियम 1952 क्या है?|mines act 1952 enna solluthu|What was the purpose of the Mines Act?|Tell me something about mining act 1952|What is the meaning of Mines Act 1952?|What is mining law 1952?|suranga sattam 1952 na enna
+overview/mmdr|MMDR Act 1957 na ena|What is MMDR?|Mines and Minerals (Development and Regulation) Act, 1957
+overview/mcdr|MCDR 2017|Mineral Conservation and Development Rules, 2017
+overview/coal|CMR2017|What is the Coal Mines Regulations 2017?
+overview/metalliferous|MMR 1961|Explain Metalliferous Mines Regulations 1961
+overview/mines-rules|Mines Rules 1955|What are the Mines Rules?
+overview/osh|Explain OSHWC Code 2020|What is the OSH Code?|OSH Code pathi sollu
+overview/central|OSH Central Rules 2026|மத்திய விதிகள் 2026 என்றால் என்ன?|OSHWC Rules 2026
+mines-act:40|mining act 1952 section 40 na ena|Mining act 1952 la workers age evlo?
+mines-act:31|Mining Act 1952 underground evlo manineram?
+mines-act:18|What are the duties of owners under the Mines Act?
+none|Mines Act 1953|MMDR Act 1952|Mining Act 1952 bitcoin
+current_law|Latest amendments to the Mines Act 1952|2026 DGMS circular about mines act 1952

@@ -38,7 +38,7 @@ async def lifespan(app):
     yield
 
 
-app = FastAPI(title="MineLawHub API", version="3.0.0", lifespan=lifespan)
+app = FastAPI(title="MineLawHub API", version="3.1.0", lifespan=lifespan)
 origins = os.getenv(
     "CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"
 ).split(",")
@@ -51,10 +51,10 @@ app.add_middleware(
 router = APIRouter()
 
 
-class ChatRequest(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True)
-    language: Literal["en", "ta", "hi", "ta-Latn"] | None = None
-    query: str = Field(min_length=1, max_length=600)
+Language = Literal["en", "ta", "hi", "ta-Latn"]
+
+
+class DocumentScope(BaseModel):
     law_id: str | None = None
 
     @field_validator("law_id")
@@ -63,6 +63,21 @@ class ChatRequest(BaseModel):
         if value is not None and value not in LAWS:
             raise ValueError("Unknown law")
         return value
+
+
+class PreviousAnswer(DocumentScope):
+    model_config = ConfigDict(extra="forbid")
+    law_id: str
+    number: str | None = Field(None, pattern=r"^[0-9]{1,3}[A-Z]?$")
+    language: Language
+    overview: bool = False
+
+
+class ChatRequest(DocumentScope):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    language: Language | None = None
+    query: str = Field(min_length=1, max_length=600)
+    context: PreviousAnswer | None = None
 
 
 class SearchRequest(ChatRequest):
@@ -127,7 +142,12 @@ def stats(request: Request):
 
 @router.post("/chat")
 def chat(body: ChatRequest, request: Request):
-    return request.app.state.engine.chat(body.query, body.law_id, body.language)
+    return request.app.state.engine.chat(
+        body.query,
+        body.law_id,
+        body.language,
+        body.context.model_dump() if body.context else None,
+    )
 
 
 @router.post("/embed-search")

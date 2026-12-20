@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Composer, OfficialLinks } from '../components/Controls'
 import { getLaw, laws, pdf, prompts } from '../api'
 
-import { Feedback, Research } from '../components/Research'
+import { Feedback, Research, StatusLinks } from '../components/Research'
 
 const LegacyMarkdown = lazy(() => import('../components/LegacyMarkdown'))
 
@@ -40,6 +40,13 @@ function Message({ message, chat }) {
       <button key={c.law_id} onClick={() => chat.send(c.section, { lawId: c.law_id })} disabled={chat.loading}>
         {getLaw(c.law_id).short} · {c.title} ({c.status})<ArrowUpRight size={16}/>
       </button>)}</div>}
+    {message.suggestions?.length > 0 && <div className="examples choose-law">
+      {message.suggestions.map(getLaw).filter(Boolean).map(law =>
+        <button key={law.id} onClick={() => chat.send(law.name, { lawId: '', answerLanguage: message.language })} disabled={chat.loading}>
+          {law.short}, {law.year} · {law.summary}<ArrowUpRight size={16}/>
+        </button>)}
+    </div>}
+    {message.statusLawId === 'mines-act' && <StatusLinks/>}
     {message.intent === 'current_law' && <><OfficialLinks/><Link className="register-link" to="/about#sources">Check the source register and pending circulars →</Link></>}
     <div className="response-tools">
     <button className="text-button copy" onClick={copyAnswer}>
@@ -83,7 +90,7 @@ export default function ChatPage({ chat }) {
       <div className="narrow" aria-live="polite">
         {!chat.messages.length && <div className="empty-chat">
           <Sparkles size={32}/><h1>What would you like to know?</h1>
-          <p>{selected ? selected.name : 'Ask in English, தமிழ், हिन्दी or Tanglish. Original extracts stay in English.'}</p>
+          <p>{selected ? selected.name : 'Ask in English, தமிழ், हिन्दी or Tanglish. Try “Mining Act 1952 na ena?” or ask about a section.'}</p>
           <div className="examples">
             {selected ? selected.topics.slice(0, 3).map(number => {
               const name = ({ Act: 'Section', Rules: 'Rule', Regulations: 'Regulation' })[selected.type] + ' ' + number

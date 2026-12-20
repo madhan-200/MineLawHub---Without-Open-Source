@@ -6,8 +6,9 @@ from math import log
 from threading import Lock
 
 from .answers import compose, empty
+from .dialogue import remember, respond
 from .library import LAWS, UNIT, load_library
-from .topics import NEWS, OFF_TOPIC, TIME, normalize, topic_ids
+from .topics import normalize, topic_ids
 
 STOP = {
     "a",
@@ -92,7 +93,6 @@ STOP = {
     "much",
     "calculated",
     "minimum",
-    "describe",
     "limit",
     "limits",
 }
@@ -339,25 +339,15 @@ class SearchEngine:
             "score": 100.0,
         }
 
-    def resolve(self, query, law_id=None):
-        q, lang = normalize(query)
-        if GREETING.fullmatch(query):
+    def _retrieve(self, q, law_id, lang):
+        if GREETING.fullmatch(q):
             return empty(
                 "general_query",
                 lang,
                 "Ask a mining question or enter a reference such as OSH Code Section 70.",
             )
-        # An edition year alone isn't a demand for live updates.
-        time_query = re.sub(
-            r"\b(?:osh|central|rules|code|osh central rules|central rules) (?:2020|2026)\b|\b2026 (?:osh |central )?rules\b",
-            "",
-            q,
-        )
-        dated = bool(TIME.search(time_query))
         source = source_for(q)
-        if NEWS.search(q) or dated:
-            return empty("current_law", lang)
-        if OFF_TOPIC.search(q) or (law_id and source and source != law_id):
+        if law_id and source and source != law_id:
             return empty("general_query", lang)
         # Split independently scoped references before resolving a document. Avoid
         # applying one law's section numbers to a different edition.
@@ -432,7 +422,7 @@ class SearchEngine:
                     return empty("clarify", lang, choices=[p.metadata() for p in found])
                 if found[0] not in rows:
                     rows.extend(found)
-            return compose([self.match(p, q) for p in rows], lang, True, dated)
+            return compose([self.match(p, q) for p in rows], lang, True)
         if not law_id and "coal" in q and "metal" in q and "ventilation" in q:
             return compose(
                 [
@@ -448,7 +438,7 @@ class SearchEngine:
                 self.match(self.lookup[key], q) for key in ids if key in self.lookup
             ]
             if matches:
-                return compose(matches, lang, True, dated)
+                return compose(matches, lang, True)
         if not source and re.search(
             r"\b(?:coal|metal mine|metalliferous|noncoal)\b", q
         ):
@@ -458,25 +448,16 @@ class SearchEngine:
             intent = "general_query"
             if self.client:
                 with self.inference:
-                    intent = self.client.classify_intent(query)
+                    intent = self.client.classify_intent(q)
             return empty(intent, lang)
         best = matches[0]["score"]
-        return compose(
-            [m for m in matches[:3] if m["score"] >= 0.65 * best], lang, False, dated
-        )
+        return compose([m for m in matches[:3] if m["score"] >= 0.65 * best], lang)
 
-    def chat(self, query, law_id=None, language=None):
-        result = self.resolve(query, law_id)
-        if language and language != result["language"]:
-            if result["cards"]:
-                return compose(
-                    result["used_chunks"],
-                    language,
-                    len(result["cards"]) > 1,
-                    result["cards"][0]["dated"],
-                )
-            return empty(result["intent"], language, choices=result["choices"])
-        return result
+    def resolve(self, query, law_id=None, language=None, context=None):
+        return remember(respond(self, query, law_id, language, context, REFERENCE))
+
+    def chat(self, query, law_id=None, language=None, context=None):
+        return self.resolve(query, law_id, language, context)
 
     def search(self, query, top_k=5, law_id=None):
         q, _ = normalize(query)
@@ -487,7 +468,12 @@ class SearchEngine:
                 for c in result["choices"][:top_k]
             ]
         rows = result["used_chunks"]
-        if rows and len(rows) < top_k and not REFERENCE.search(q):
+        if (
+            result["intent"] != "overview"
+            and rows
+            and len(rows) < top_k
+            and not REFERENCE.search(q)
+        ):
             seen = {(m["metadata"]["law_id"], m["metadata"]["number"]) for m in rows}
             rows = rows + [
                 m

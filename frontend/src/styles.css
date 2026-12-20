@@ -358,3 +358,13 @@ dialog::backdrop { background:#071b1561 }
   .feedback button { margin-right:0 }
   .status-tabs { margin:8px 0 22px }
 }
+
+.status-links { display:flex; flex-wrap:wrap; column-gap:18px; row-gap:6px; padding:5px 0 2px }
+.status-links a { color:inherit; font-size:.89rem; font-weight:600; text-decoration:underline; text-underline-offset:3px }
+.overview-links { padding:0; margin:14px 0 6px; list-style:none }
+.overview-links a { display:grid; grid-template-columns:minmax(7.8em,auto) 1fr; gap:10px; align-items:baseline; font-size:.94rem; color:var(--green); padding:8px 0; border-bottom:1px solid var(--line) }
+.overview-links a span { color:var(--body) }
+.overview-links a:hover span { text-decoration:underline; text-underline-offset:3px }
+@media(max-width:520px) {
+  .overview-links a { grid-template-columns:1fr; gap:0; line-height:1.45 }
+}

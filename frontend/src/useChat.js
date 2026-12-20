@@ -47,7 +47,7 @@ export default function useChat() {
     }
   }
 
-  async function send(text, { fresh = false, lawId = scope, retry = false, replace = false } = {}) {
+  async function send(text, { fresh = false, lawId = scope, answerLanguage, retry = false, replace = false } = {}) {
     const query = text.trim()
     if (!query || query.length > 600 || (pending.current && !fresh)) return
     if (fresh) cancel()
@@ -55,6 +55,9 @@ export default function useChat() {
     pending.current = controller
     const key = fresh ? newId() : id
     const earlier = fresh ? [] : active?.messages || []
+    // Scope a follow-up to one answer only. Never send conversation text.
+    const previous = earlier.at(retry ? -2 : -1)
+    const context = previous?.scope === lawId ? previous.context : undefined
     const messages = retry ? earlier : [...earlier, { text: query, isUser: true, lawId }]
     const commit = rows => setHistory(prev => updateHistory(prev, key, rows, lawId))
     setId(key)
@@ -66,12 +69,13 @@ export default function useChat() {
     try {
       const data = await request('/chat', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query, law_id: lawId || null, language: language || null }),
+        body: JSON.stringify({ query, context, law_id: lawId || null, language: language || answerLanguage || null }),
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(75000)]),
       })
       if (pending.current !== controller) return
       if (typeof data.answer !== 'string') throw new Error('Invalid answer')
       commit([...messages, { text: data.answer, isUser: false, citations: data.citations,
+        context: data.context, suggestions: data.suggestions, scope: lawId, statusLawId: data.status_law_id,
         intent: data.intent, cards: data.cards, language: data.language, choices: data.choices, extract: true }])
     } catch {
       if (pending.current === controller) setError('The research service didn’t respond. Check your connection and try again.')

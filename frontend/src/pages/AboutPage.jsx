@@ -17,7 +17,7 @@ export default function AboutPage() {
         : 'Checking search service…'}</div>
     <h2>From question to source</h2>
     <ol>
-      <li><strong>Find a provision.</strong> Ask in English, Tamil, Hindi or Tanglish, choose a document or enter an exact reference such as “MMDR Section 9”. Each question is searched independently.</li>
+      <li><strong>Find a provision.</strong> Ask in English, Tamil, Hindi or Tanglish, choose a document or enter an exact reference such as “MMDR Section 9”. Ask about a whole law without a section number. Short follow-ups can use the previous answer’s document, section and language. Name another law or start a new chat to change the subject.</li>
       <li><strong>Rank the results.</strong> Hybrid mode uses our custom BPE tokenizer, Transformer encoder and cross-encoder reranker alongside keyword and heading matches. Exact numbered references take priority. A classifier labels unmatched questions. Lightweight mode uses keywords alone.</li>
       <li><strong>Verify the answer.</strong> Common topics have written summaries in four languages. Other results show English extracts. Page links point to the start of the provision. The experimental decoder is kept separate from legal answers. Text extraction may introduce errors or miss provisions. Check the original for exceptions, footnotes and schedules.</li>
     </ol>
@@ -32,7 +32,7 @@ export default function AboutPage() {
       </details>
     </section>
     <h2>Privacy and history</h2>
-    <p>Questions go to the configured MineLawHub server. The search models run there without third-party AI APIs. A local installation can work offline after setup. The last 20 conversations are saved in this browser. Use History to delete them. Feedback sends the rating, language and reference to the service logs. It excludes question and answer text. Detailed GitHub issues are optional and public.</p>
+    <p>The server receives your question, filter and language settings. For follow-ups it can also receive the previous document ID, section number, language and answer type. Earlier messages stay in this browser. The search models run there without third-party AI APIs. A local installation can work offline after setup. The last 20 conversations are saved in this browser. Use History to delete them. Feedback sends the rating, language and reference to the service logs. It excludes question and answer text. Detailed GitHub issues are optional and public.</p>
     <h2>Project team</h2>
     <p><strong>Madhankumar S</strong> · Backend, neural networks, search and system architecture</p>
     <p><strong>Jayatchana Aravind M</strong> · React frontend, data collection, law validation and testing</p>

@@ -23,6 +23,13 @@ export function Edition({ law }) {
   </div>
 }
 
+export function StatusLinks() {
+  return <span className="status-links">
+    <Link to="/laws/osh?section=143">OSH Code · Section 143</Link>
+    <a href={getLaw('mines-act').evidence} target="_blank" rel="noreferrer">DGMS · p. 4 ↗</a>
+  </span>
+}
+
 export function Research({ message, sources }) {
   const labels = {
     en: ['Conditions', 'Read source excerpt', 'Related provisions'],
@@ -30,7 +37,7 @@ export function Research({ message, sources }) {
     hi: ['शर्तें', 'मूल अंश पढ़ें', 'संबंधित प्रावधान'],
     'ta-Latn': ['Nibanthanaigal', 'Original text paarunga', 'Thodarbudaiya provisions'],
   }[message.language] || ['Conditions','Read source excerpt','Related provisions']
-  const related = sources.filter((_, i) => !message.cards.some(card => card.citation === i))
+  const related = sources.filter((_, i) => !message.cards.some(card => card.citation === i || card.points?.includes(i)))
   return <>
     {message.cards.map((card, index) => {
       const c = sources[card.citation]
@@ -39,9 +46,23 @@ export function Research({ message, sources }) {
       const quote = <blockquote className="extracted" lang="en">{card.quote.replace(/ (\(\d+\) )/g, '\n$1')}</blockquote>
       return <section className="finding" key={index}>
         <h3>{card.title}</h3>
-        <div className={'edition-flag ' + law.status}><b>{law.status}</b> · <span lang={message.language}>{card.warning}</span></div>
+        {card.overview && <p className="plain" lang={message.language}>{card.summary}</p>}
+        <div className={'edition-flag ' + law.status}>
+          <b>{law.status}</b> · <span lang={message.language}>{card.warning}</span>
+          {card.overview && law.id === 'mines-act' && <StatusLinks/>}
+        </div>
+        {card.overview && <ul className="overview-links" aria-label={labels[2]}>
+          {card.points.map(i => {
+            const item = sources[i]
+            return item && <li key={i}>
+              <Link to={'/laws/' + item.law_id + '?section=' + item.number}>
+                <strong>{item.section}</strong><span>{item.title}</span>
+              </Link>
+            </li>
+          })}
+        </ul>}
         {card.summary ? <>
-          <p className="plain" lang={message.language}>{card.summary}</p>
+          {!card.overview && <p className="plain" lang={message.language}>{card.summary}</p>}
           {card.qualification && <p lang={message.language}><strong>{labels[0]}</strong> · {card.qualification}</p>}
           <details><summary>{labels[1]} · English</summary>{quote}</details>
         </> : <><p>{card.lead}</p>{quote}</>}

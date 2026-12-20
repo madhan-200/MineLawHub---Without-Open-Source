@@ -97,6 +97,36 @@ def run(browser):
     question.press("Enter")
     expect(page.locator(".finding")).to_have_count(2)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.get_by_role("button", name="New chat").click()
+    for i, (prompt, expected) in enumerate(
+        [
+            ("mining act 1952 na ena", "suranga thozhilaalargala"),
+            ("can you tell about Mining Act 1952", "protected people"),
+            ("adhula working hours epdi?", "Section 31"),
+            ("Section 40?", "Section 40"),
+            ("Tamil la sollu", "வயது 18"),
+            ("is it still valid?", "21 November 2025"),
+        ],
+        1,
+    ):
+        question.fill(prompt)
+        question.press("Enter")
+        expect(page.locator(".reply")).to_have_count(i)
+        reply = page.locator(".reply").last
+        expect(reply).to_contain_text(expected)
+        if i <= 2:
+            expect(reply.locator(".overview-links a")).to_have_count(3)
+            expect(reply.locator(".status-links a").first).to_have_attribute(
+                "href", "/laws/osh?section=143"
+            )
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.get_by_role("button", name="New chat").click()
+    question.fill("Section 40")
+    question.press("Enter")
+    expect(page.locator(".choose-law button").first).to_be_visible()
+    print(
+        "Mobile multilingual overviews, provision follow-ups, status and context reset passed"
+    )
     assert not errors, errors
     print("Mobile filters, theme persistence, chat link and route layout passed")
 
