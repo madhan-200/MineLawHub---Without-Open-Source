@@ -49,12 +49,13 @@ export default function App() {
     store('minelawhub_theme', mode)
   }, [dark])
   useEffect(() => {
-    window.scrollTo(0, 0)
+    if (location.hash === '#sources') document.getElementById('sources')?.scrollIntoView()
+    else window.scrollTo(0, 0)
     setMenu(false)
     setHistory(false)
     const current = pages.find(([path]) => path === '/' ? location.pathname === path : location.pathname.startsWith(path))
     document.title = 'MineLawHub · ' + (current?.[1] || 'Research')
-  }, [location.pathname])
+  }, [location.pathname, location.hash])
 
   return <>
     <header>

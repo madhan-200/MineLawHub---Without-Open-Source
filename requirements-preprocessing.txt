@@ -4,3 +4,5 @@ PyPDF2
 numpy
 nltk
 chromadb
+
+PyMuPDF==1.26.6

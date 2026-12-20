@@ -4,6 +4,8 @@ import { ArrowLeft, ArrowUpRight, ChevronDown, FileText, Search, Sparkles } from
 import { Card, Illustration, Notice } from '../components/Controls'
 import { laws, getLaw, pdf, useResource } from '../api'
 
+import { Edition } from '../components/Research'
+
 function SearchBox({ value, set, placeholder }) {
   return <label className="search"><Search size={19}/><input type="search" aria-label={placeholder}
     placeholder={placeholder} value={value} onChange={e => set(e.target.value)}/></label>
@@ -19,18 +21,23 @@ export function LawsPage() {
     else next.delete(key)
     setParams(next, { replace: true })
   }
-  const visible = laws.filter(l => (filter === 'All' || l.type === filter) &&
+  const status = params.get('status') || ''
+  const visible = laws.filter(l => (!status || l.status === status) && (filter === 'All' || l.type === filter) &&
     [l.short, l.name, l.summary, ...l.aliases].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
   return <div className="wrap page">
     <div className="eyebrow"><i/> Reference collection</div>
     <h1>Law library</h1>
-    <p className="lead">Browse six archived Indian mining laws. Open a document to search its provisions or ask a question.</p>
+    <p className="lead">Browse notified laws, earlier editions and transitional regulations. Each edition has a separate status and source.</p>
     <div className="filters">
       <SearchBox placeholder="Search by law, year or topic" value={query} set={value => change('q', value)}/>
       <div className="tabs">{['All', 'Act', 'Rules', 'Regulations'].map(type =>
         <button key={type} aria-pressed={filter === type} onClick={() => change('type', type)}>
           {type === 'Act' ? 'Acts' : type}
         </button>)}</div>
+    </div>
+    <div className="topics status-tabs">
+      {['','Notified','Amended','Transitional','Repealed','Superseded'].map(value =>
+        <button className="outline" key={value} aria-pressed={value === status} onClick={() => change('status', value)}>{value || 'All statuses'}</button>)}
     </div>
     {visible.length > 0 ? <div className="cards">{visible.map(law => <Card key={law.id} law={law}/>)}</div>
       : <div className="no-match"><p>No matching laws.</p><button className="outline" onClick={() => setParams({})}>Reset filters</button></div>}
@@ -61,12 +68,13 @@ export function LawPage({ chat }) {
       <Illustration law={law}/>
       <div className="tag">{law.type} · {law.year}</div>
       <h1>{law.name}</h1>
-      <p>{law.edition || law.summary}</p>
+      <p>{law.summary}</p>
       <div className="actions">
         <button className="primary" onClick={() => chat.open(null, law.id)}><Sparkles size={17}/>Ask about this law</button>
         <a className="outline" href={pdf(law.id)} target="_blank" rel="noreferrer"><FileText size={17}/>Open PDF<ArrowUpRight size={15}/></a>
       </div>
     </section>
+    <Edition law={law}/>
     <Notice/>
     <div className="reader-top">
       <h2>Provisions {data && <small>({filtered.length})</small>}</h2>
@@ -88,6 +96,7 @@ export function LawPage({ chat }) {
               <span>{p.section}</span>{p.title}<ChevronDown size={18}/>
             </button>
             {open && <div className="provision-text">
+              <small>{law.status} · {law.short} · Checked {law.checked}</small>
               <p className="extracted">{p.text.replace(/ (\(\d+\) )/g, '\n$1')}</p>
               <div className="actions">
                 <a className="text-button" href={pdf(law.id, p.page)} target="_blank" rel="noreferrer">PDF page {p.page}<ArrowUpRight size={16}/></a>

@@ -37,14 +37,14 @@ export function Composer({ onSend, busy, cancel, home = false }) {
 }
 
 export function Illustration({ law }) {
-  const n = laws.indexOf(law)
+  const n = law.icon ?? laws.indexOf(law)
   return <span aria-hidden="true" className="illustration"
     style={{ backgroundPosition: (n % 3) * 50 + '% ' + Math.floor(n / 3) * 100 + '%' }}/>
 }
 
 export function Card({ law }) {
   return <Link className={'law-card ' + law.id} to={'/laws/' + law.id} aria-label={law.name}>
-    <div className="tag">{law.type} <span>·</span> {law.year}</div>
+    <div className="tag">{law.status} <span>·</span> {law.year}</div>
     <h3>{law.short}</h3>
     <p>{law.summary}</p>
     <span className="read-link">Explore <ArrowUpRight size={16}/></span>
@@ -61,7 +61,7 @@ export function OfficialLinks() {
 
 export function Notice() {
   return <aside className="notice"><BookOpenText size={20}/>
-    <div>Archived editions for research. Check the original PDF and current official sources before relying on a provision.</div>
+    <div>Research editions only. Check later notifications and exceptions. <Link to="/about#sources">Source register</Link></div>
     <OfficialLinks/>
   </aside>
 }

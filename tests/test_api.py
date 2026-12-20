@@ -30,7 +30,9 @@ class ResearchTests(unittest.TestCase):
             with self.subTest(query=query):
                 result = self.chat(query)
                 c = result["citations"][0]
-                self.assertEqual((c["law_id"], c["number"], c["page"]), (source, section, page))
+                self.assertEqual(
+                    (c["law_id"], c["number"], c["page"]), (source, section, page)
+                )
                 self.assertIn(result["used_chunks"][0]["text"], result["answer"])
 
     def test_all_featured_references_and_pdf_files(self):
@@ -43,17 +45,32 @@ class ResearchTests(unittest.TestCase):
                 numbers = {p["number"] for p in sections}
                 self.assertTrue(set(law["topics"]) <= numbers)
                 self.assertEqual(len(numbers), len(sections))
-                self.assertTrue(all(law["pages"][0] <= p["page"] <= law["pages"][1] for p in sections))
+                self.assertTrue(
+                    all(
+                        law["pages"][0] <= p["page"] <= law["pages"][1]
+                        for p in sections
+                    )
+                )
+                if law.get("external"):
+                    redirect = self.api.get(path + "/pdf", follow_redirects=False)
+                    self.assertEqual(redirect.status_code, 307)
+                    self.assertEqual(redirect.headers["location"], law["source"])
+                    continue
                 response = self.api.get(path + "/pdf", headers={"Range": "bytes=0-3"})
                 self.assertEqual(response.content, b"%PDF")
                 self.assertEqual(response.status_code, 206)
-        self.assertEqual(total, self.api.get("/stats").json()["database"]["total_documents"])
+        self.assertEqual(
+            total, self.api.get("/stats").json()["database"]["total_documents"]
+        )
 
     def test_topic_search(self):
         for query, expected in [
-            ("What is the minimum age to work in a mine?", ("mines-act", "40")),
-            ("What are the working hours below ground under the Mines Act?", ("mines-act", "31")),
-            ("Which shifts are night shifts?", ("mines-act", "32")),
+            ("What is the minimum age to work in a mine?", ("osh", "70")),
+            (
+                "What are the working hours below ground under the Mines Act?",
+                ("mines-act", "31"),
+            ),
+            ("Which shifts are night shifts?", ("osh", "28")),
             ("What are the duties of a safety officer in coal mines?", ("coal", "44")),
             ("What are the ventilation requirements for coal mines?", ("coal", "153")),
             ("What does the MMDR Act say about mining lease royalties?", ("mmdr", "9")),
@@ -64,25 +81,46 @@ class ResearchTests(unittest.TestCase):
                 self.assertEqual((c["law_id"], c["number"]), expected)
 
     def test_scope_and_no_fabricated_citations(self):
-        self.assertEqual(self.chat("Section 9", law_id="mmdr")["citations"][0]["law_id"], "mmdr")
-        for query in ["Section 999", "What is the capital of France?", "Mines Act Section 40",
-                      "Which law is in force today?", "latest DGMS circulars", "Hello!"]:
+        self.assertEqual(
+            self.chat("Section 9", law_id="mmdr")["citations"][0]["law_id"], "mmdr"
+        )
+        for query in [
+            "Section 999",
+            "What is the capital of France?",
+            "Mines Act Section 40",
+            "Which law is in force today?",
+            "latest DGMS circulars",
+            "Hello!",
+        ]:
             self.assertEqual(self.chat(query, law_id="mmdr")["citations"], [])
         self.assertEqual(self.chat("Hi")["intent"], "general_query")
         self.assertEqual(self.chat("Current rules")["intent"], "current_law")
         self.assertEqual(self.chat("overtime")["intent"], "static_law")
 
     def test_validation_and_legacy_endpoints(self):
-        for data in ({"query": "  "}, {"query": "x" * 601}, {"query": "hello", "law_id": "other"}):
+        for data in (
+            {"query": "  "},
+            {"query": "x" * 601},
+            {"query": "hello", "law_id": "other"},
+        ):
             self.assertEqual(self.api.post("/chat", json=data).status_code, 422)
         self.assertEqual(self.api.get("/api/laws/unknown/pdf").status_code, 404)
         for limit in (0, 11):
-            response = self.api.post("/embed-search", json={"query": "hours", "top_k": limit})
+            response = self.api.post(
+                "/embed-search", json={"query": "hours", "top_k": limit}
+            )
             self.assertEqual(response.status_code, 422)
-        self.assertTrue(self.api.post("/chat", json={"query": "Section 40"}).json()["citations"])
-        result = self.api.post("/embed-search", json={"query": "mine safety", "top_k": 2})
+        self.assertTrue(
+            self.api.post("/chat", json={"query": "Section 40"}).json()["choices"]
+        )
+        self.assertTrue(self.chat("Mines Act Section 40")["citations"])
+        result = self.api.post(
+            "/embed-search", json={"query": "mine safety", "top_k": 2}
+        )
         self.assertEqual(result.json()["total"], 2)
-        self.assertEqual(self.api.get("/health").json()["mode"], os.getenv("MINELAW_MODE", "hybrid"))
+        self.assertEqual(
+            self.api.get("/health").json()["mode"], os.getenv("MINELAW_MODE", "hybrid")
+        )
 
     def test_ocr_boundaries(self):
         by_id = {(p.law_id, p.number): p.text for p in app.state.engine.entries}
@@ -99,4 +137,6 @@ class ResearchTests(unittest.TestCase):
         models = app.state.engine.client
         self.assertEqual(len(models.get_embedding("ventilation")), 256)
         self.assertEqual(models.vectors.shape[0], len(app.state.engine.entries))
-        self.assertIsInstance(models.generate_with_transformer("mines", "short title"), str)
+        self.assertIsInstance(
+            models.generate_with_transformer("mines", "short title"), str
+        )

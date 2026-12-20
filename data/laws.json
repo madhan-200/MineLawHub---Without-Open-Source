@@ -1,45 +1,312 @@
 [
   {
-    "id": "mines-act", "file": "MinesAct1952", "type": "Act", "year": 1952,
-    "name": "The Mines Act, 1952", "short": "The Mines Act",
+    "id": "mines-act",
+    "file": "MinesAct1952",
+    "type": "Act",
+    "year": 1952,
+    "name": "The Mines Act, 1952",
+    "short": "The Mines Act",
     "summary": "Working hours, safety and employment in mines.",
-    "edition": "Historical copy modified through 1983.",
-    "aliases": ["mines act", "mine act", "mining act"],
-    "pages": [1, 33], "topics": ["18", "23", "30", "31", "33", "40", "46"]
+    "edition": "Historical text through 1983. Repealed by the OSH Code, section 143. Check the savings provisions.",
+    "aliases": [
+      "mines act",
+      "mine act",
+      "mining act"
+    ],
+    "pages": [
+      1,
+      33
+    ],
+    "topics": [
+      "18",
+      "23",
+      "30",
+      "31",
+      "33",
+      "40",
+      "46"
+    ],
+    "status": "Repealed",
+    "effective_from": "1952-07-01",
+    "effective_until": "2025-11-21",
+    "checked": "2026-12-20",
+    "source": "https://www.dgms.gov.in/writereaddata/UploadFile/MinesAct1952.pdf",
+    "source_kind": "Official PDF",
+    "evidence": "https://www.dgms.gov.in/writereaddata/UploadFile/DGMS_GLANCE_07012026.pdf#page=4",
+    "sha256": "af34ab016112fa7a89e80533c29dc08219a24efc685cc40abeabbabc544a16fb",
+    "icon": 0
   },
   {
-    "id": "coal", "file": "Coal_Mines_Regulation_2017_Noti", "type": "Regulations", "year": 2017,
-    "name": "Coal Mines Regulations, 2017", "short": "Coal Mines Regulations",
+    "id": "coal",
+    "file": "Coal_Mines_Regulation_2017_Noti",
+    "type": "Regulations",
+    "year": 2017,
+    "name": "Coal Mines Regulations, 2017",
+    "short": "Coal Mines Regulations",
     "summary": "Coal mine operations, ventilation and safety.",
-    "aliases": ["coal mines regulations", "coal mine regulations", "coal regulations", "cmr", "coal mines", "coal mine"],
-    "pages": [160, 277], "topics": ["29", "44", "79", "104", "153", "239"]
+    "aliases": [
+      "coal mines regulations",
+      "coal mine regulations",
+      "coal regulations",
+      "cmr",
+      "coal mines",
+      "coal mine"
+    ],
+    "pages": [
+      160,
+      277
+    ],
+    "topics": [
+      "29",
+      "44",
+      "79",
+      "104",
+      "153",
+      "239"
+    ],
+    "status": "Transitional",
+    "effective_from": "2017-11-27",
+    "effective_until": null,
+    "edition": "DGMS copy. Check section 143(3), later regulations, notifications and any conflicting provisions before use.",
+    "checked": "2026-12-20",
+    "source": "https://www.dgms.gov.in/writereaddata/UploadFile/Coal_Mines_Regulation_2017_Noti.pdf",
+    "source_kind": "Official PDF",
+    "evidence": "https://dgms.gov.in/writereaddata/UploadFile/Occupational%20Safety%20Health%20Code%20Act%202020%20as%20assented%20by%20the%20President%20of%20India637370849494550871.pdf#page=77",
+    "sha256": "e7702993d2d00db549e95058fa67e5dfd7c0540783f89c4b8038ccbeb9c902d5",
+    "icon": 1
   },
   {
-    "id": "mmdr", "file": "mmdr_act,1957", "type": "Act", "year": 1957,
-    "name": "Mines and Minerals (Development and Regulation) Act, 1957", "short": "MMDR Act",
+    "id": "mmdr",
+    "file": "mmdr_act,1957",
+    "type": "Act",
+    "year": 1957,
+    "name": "Mines and Minerals (Development and Regulation) Act, 1957",
+    "short": "MMDR Act",
     "summary": "Mining leases, mineral rights and royalties.",
-    "aliases": ["mines and minerals", "mmdr", "mineral development act"],
-    "pages": [4, 29], "topics": ["4", "5", "8A", "9", "9B", "21"]
+    "aliases": [
+      "mines and minerals",
+      "mmdr",
+      "mineral development act"
+    ],
+    "pages": [
+      4,
+      29
+    ],
+    "topics": [
+      "4",
+      "5",
+      "8A",
+      "9",
+      "9B",
+      "21"
+    ],
+    "status": "Amended",
+    "effective_from": "1958-06-01",
+    "effective_until": null,
+    "edition": "Earlier text. The Ministry lists a 2026 amendment. Check commencement and the amended text with the Ministry.",
+    "checked": "2026-12-20",
+    "source": "https://mines.gov.in/acts-policies",
+    "source_kind": "Check amendments",
+    "evidence": "https://mines.gov.in/acts-policies",
+    "sha256": "64e2ed8a2de26c6a06c4b152cb62984da844fb5e5c1c369083f4f089ea6b8479",
+    "icon": 2
   },
   {
-    "id": "mcdr", "file": "MCDR_2017", "type": "Rules", "year": 2017,
-    "name": "Mineral Conservation and Development Rules, 2017", "short": "MCDR",
+    "id": "mcdr",
+    "file": "MCDR_2017",
+    "type": "Rules",
+    "year": 2017,
+    "name": "Mineral Conservation and Development Rules, 2017",
+    "short": "MCDR",
     "summary": "Mining plans, mineral conservation and site closure.",
-    "aliases": ["mcdr", "mineral conservation"],
-    "pages": [1, 40], "topics": ["11", "22", "23", "24", "35", "45"]
+    "aliases": [
+      "mcdr",
+      "mineral conservation"
+    ],
+    "pages": [
+      1,
+      40
+    ],
+    "topics": [
+      "11",
+      "22",
+      "23",
+      "24",
+      "35",
+      "45"
+    ],
+    "status": "Amended",
+    "effective_from": "2017-02-27",
+    "effective_until": null,
+    "edition": "Earlier text. The IBM compilation records amendments through 16 April 2025. Check later Gazette notifications.",
+    "checked": "2026-12-20",
+    "source": "https://ibm.gov.in/writereaddata/files/1770927972698e376449ea2MCDR_2017_updated_up_to_31January2026.pdf",
+    "source_kind": "Check amendments",
+    "evidence": "https://ibm.gov.in/writereaddata/files/1770927972698e376449ea2MCDR_2017_updated_up_to_31January2026.pdf",
+    "sha256": "3dec92076a4aa04d336fc646cb12246ef36e2e2a73d0af6019dfb94958725398",
+    "icon": 3
   },
   {
-    "id": "mines-rules", "file": "Mines_Rules_1955", "type": "Rules", "year": 1955,
-    "name": "The Mines Rules, 1955", "short": "The Mines Rules",
+    "id": "mines-rules",
+    "file": "Mines_Rules_1955",
+    "type": "Rules",
+    "year": 1955,
+    "name": "The Mines Rules, 1955",
+    "short": "The Mines Rules",
     "summary": "Medical examinations, first aid and worker welfare.",
-    "aliases": ["mines rules", "mine rules"],
-    "pages": [1, 25], "topics": ["29B", "29T", "30", "42", "64", "72"]
+    "aliases": [
+      "mines rules",
+      "mine rules"
+    ],
+    "pages": [
+      1,
+      25
+    ],
+    "topics": [
+      "29B",
+      "29T",
+      "30",
+      "42",
+      "64",
+      "72"
+    ],
+    "status": "Superseded",
+    "effective_from": null,
+    "effective_until": "2026-05-08",
+    "edition": "Historical rules. G.S.R. 345(E) supersedes this edition, with a saving for earlier acts and omissions.",
+    "checked": "2026-12-20",
+    "source": "https://www.dgms.gov.in/writereaddata/UploadFile/Mines_Rules_1955.pdf",
+    "source_kind": "Official PDF",
+    "evidence": "https://www.dgms.gov.in/writereaddata/UploadFile/CentralRule_12052026.pdf#page=139",
+    "sha256": "5c5692bb4285b2cf98678175427307e2b5f9723eb5a253f8885948e6d8a48d02",
+    "icon": 4
   },
   {
-    "id": "metalliferous", "file": "MineRegulations1961_13092023", "type": "Regulations", "year": 1961,
-    "name": "Metalliferous Mines Regulations, 1961", "short": "Metalliferous Mines Regulations",
+    "id": "metalliferous",
+    "file": "MineRegulations1961_13092023",
+    "type": "Regulations",
+    "year": 1961,
+    "name": "Metalliferous Mines Regulations, 1961",
+    "short": "Metalliferous Mines Regulations",
     "summary": "Metal mine workings, equipment and ventilation.",
-    "aliases": ["metalliferous", "metal mines", "mmr", "mine regulations 1961"],
-    "pages": [1, 112], "topics": ["3", "82", "106", "131", "145", "150"]
+    "aliases": [
+      "metalliferous",
+      "metal mines",
+      "mmr",
+      "mine regulations 1961"
+    ],
+    "pages": [
+      1,
+      112
+    ],
+    "topics": [
+      "3",
+      "82",
+      "106",
+      "131",
+      "145",
+      "150"
+    ],
+    "status": "Transitional",
+    "effective_from": null,
+    "effective_until": null,
+    "edition": "DGMS copy for non-coal, non-oil mines. Check section 143(3), amendments and replacements.",
+    "checked": "2026-12-20",
+    "source": "https://www.dgms.gov.in/writereaddata/UploadFile/MineRegulations1961_13092023.pdf",
+    "source_kind": "Official PDF",
+    "evidence": "https://dgms.gov.in/writereaddata/UploadFile/Occupational%20Safety%20Health%20Code%20Act%202020%20as%20assented%20by%20the%20President%20of%20India637370849494550871.pdf#page=77",
+    "sha256": "3c9be04bd5a734211efb2edbd8f07ffd9fceebd44d34839f92f8892a60253b78",
+    "icon": 5
+  },
+  {
+    "id": "osh",
+    "file": "osh",
+    "type": "Act",
+    "year": 2020,
+    "name": "Occupational Safety, Health and Working Conditions Code, 2020",
+    "short": "OSH Code",
+    "summary": "Mine employment, duties, health and hours of work.",
+    "edition": "Act 37 of 2020. Check later notifications, exceptions and the applicable rules.",
+    "aliases": [
+      "osh",
+      "oshwc",
+      "osh code",
+      "osh wc code",
+      "oshwc code",
+      "osh and wc code",
+      "occupational safety health and working conditions code",
+      "occupational safety code",
+      "safety code",
+      "oshwc 2020"
+    ],
+    "pages": [
+      1,
+      77
+    ],
+    "topics": [
+      "7",
+      "10",
+      "25",
+      "26",
+      "27",
+      "28",
+      "70",
+      "143"
+    ],
+    "status": "Notified",
+    "effective_from": "2025-11-21",
+    "effective_until": null,
+    "checked": "2026-12-20",
+    "source": "https://dgms.gov.in/writereaddata/UploadFile/Occupational%20Safety%20Health%20Code%20Act%202020%20as%20assented%20by%20the%20President%20of%20India637370849494550871.pdf",
+    "source_kind": "Official PDF",
+    "evidence": "https://www.dgms.gov.in/writereaddata/UploadFile/DGMS_GLANCE_07012026.pdf#page=4",
+    "sha256": "9ce8f68b88f725fbce4fadfb45d9ddc3ed7a5f59d92a2ebd3d5bd7ebb1c83891",
+    "icon": 3,
+    "external": true
+  },
+  {
+    "id": "central",
+    "file": "central",
+    "type": "Rules",
+    "year": 2026,
+    "name": "Occupational Safety, Health and Working Conditions (Central) Rules, 2026",
+    "short": "OSH Central Rules",
+    "summary": "Medical checks, hours, welfare and mine rescue.",
+    "edition": "G.S.R. 345(E), Gazette of 8 May 2026. English rules start on PDF page 140. Check later amendments.",
+    "aliases": [
+      "central rules",
+      "osh rules",
+      "osh central rules",
+      "oshwc rules",
+      "oshwc central rules",
+      "osh wc central rules",
+      "central rules 2026",
+      "osh wc rules",
+      "2026 rules"
+    ],
+    "pages": [
+      140,
+      234
+    ],
+    "topics": [
+      "7",
+      "21",
+      "44",
+      "54",
+      "64",
+      "69",
+      "109",
+      "157"
+    ],
+    "status": "Notified",
+    "effective_from": "2026-05-08",
+    "effective_until": null,
+    "checked": "2026-12-20",
+    "source": "https://www.dgms.gov.in/writereaddata/UploadFile/CentralRule_12052026.pdf",
+    "source_kind": "Official PDF",
+    "evidence": "https://www.dgms.gov.in/writereaddata/UploadFile/CentralRule_12052026.pdf#page=139",
+    "sha256": "4a18cf54880519e51a1b602de58c8cb7bcd82d81873ae7fa799d08b64f0ae97a",
+    "icon": 4,
+    "external": true
   }
 ]

@@ -13,6 +13,8 @@ export default function useChat() {
   const [id, setId] = useState(() => read(ACTIVE, '') || newId())
   const active = history.find(h => h.id === id)
   const [scope, setScope] = useState(() => getLaw(active?.lawId)?.id || '')
+  const [language, setLanguage] = useState(() => read('mlh-language', ''))
+  useEffect(() => { store('mlh-language', language) }, [language])
   const [saved, setSaved] = useState(true)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -64,13 +66,13 @@ export default function useChat() {
     try {
       const data = await request('/chat', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query, law_id: lawId || null }),
+        body: JSON.stringify({ query, law_id: lawId || null, language: language || null }),
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(75000)]),
       })
       if (pending.current !== controller) return
       if (typeof data.answer !== 'string') throw new Error('Invalid answer')
       commit([...messages, { text: data.answer, isUser: false, citations: data.citations,
-        intent: data.intent, extract: true }])
+        intent: data.intent, cards: data.cards, language: data.language, choices: data.choices, extract: true }])
     } catch {
       if (pending.current === controller) setError('The research service didn’t respond. Check your connection and try again.')
     } finally {
@@ -81,6 +83,6 @@ export default function useChat() {
     }
   }
 
-  return { id, scope, setScope, history, messages: active?.messages || [], saved, loading,
+  return { id, language, setLanguage, scope, setScope, history, messages: active?.messages || [], saved, loading,
     error, open, remove, send, cancel, ask: (query, lawId = '') => send(query, { fresh: true, lawId }) }
 }

@@ -4,9 +4,11 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Composer, OfficialLinks } from '../components/Controls'
 import { getLaw, laws, pdf, prompts } from '../api'
 
+import { Feedback, Research } from '../components/Research'
+
 const LegacyMarkdown = lazy(() => import('../components/LegacyMarkdown'))
 
-function Message({ message }) {
+function Message({ message, chat }) {
   const [copy, setCopy] = useState('')
   if (message.isUser) return <div className="question">{message.text}
     {message.lawId && <small>{getLaw(message.lawId)?.short}</small>}</div>
@@ -21,7 +23,7 @@ function Message({ message }) {
   }
   return <article className="reply">
     <div className="byline"><img width="29" height="26" src="/mark.svg" alt=""/>MineLawHub</div>
-    {sources.length ? <>
+    {message.cards?.length ? <Research message={message} sources={sources}/> : sources.length ? <>
       <h3>{label}</h3>
       <span className="edition">{getLaw(sources[0].law_id).edition || 'Extract from the archived edition'}</span>
       <blockquote className="extracted">{passage.join('\n\n').replace(/ (\(\d+\) )/g, '\n$1')}</blockquote>
@@ -34,10 +36,17 @@ function Message({ message }) {
       </div>)}
     </> : message.extract ? <p>{message.text}</p> :
       <Suspense fallback={<p>{message.text}</p>}><LegacyMarkdown text={message.text}/></Suspense>}
-    {message.intent === 'current_law' && <OfficialLinks/>}
+    {message.choices?.length > 0 && <div className="examples choose-law">{message.choices.map(c =>
+      <button key={c.law_id} onClick={() => chat.send(c.section, { lawId: c.law_id })} disabled={chat.loading}>
+        {getLaw(c.law_id).short} · {c.title} ({c.status})<ArrowUpRight size={16}/>
+      </button>)}</div>}
+    {message.intent === 'current_law' && <><OfficialLinks/><Link className="register-link" to="/about#sources">Check the source register and pending circulars →</Link></>}
+    <div className="response-tools">
     <button className="text-button copy" onClick={copyAnswer}>
       {copy === 'Copied' ? <Check size={15}/> : <Copy size={15}/>}{copy || 'Copy answer'}
     </button>
+    {message.language && <Feedback message={message}/>}
+    </div>
   </article>
 }
 
@@ -64,13 +73,17 @@ export default function ChatPage({ chat }) {
         <option value="">All documents</option>
         {laws.map(l => <option key={l.id} value={l.id}>{l.short}, {l.year}</option>)}
       </select>
+      <select aria-label="Answer language" value={chat.language} onChange={e => chat.setLanguage(e.target.value)}>
+        <option value="">Auto language</option><option value="en">English</option>
+        <option value="ta">தமிழ்</option><option value="hi">हिन्दी</option><option value="ta-Latn">Tanglish</option>
+      </select>
       <button className="outline" onClick={() => chat.open()}><Plus size={17}/>New chat</button>
     </div>
     <div className="chat-body" ref={list}>
       <div className="narrow" aria-live="polite">
         {!chat.messages.length && <div className="empty-chat">
           <Sparkles size={32}/><h1>What would you like to know?</h1>
-          <p>{selected ? selected.name : 'Search the six documents in the law library.'}</p>
+          <p>{selected ? selected.name : 'Ask in English, தமிழ், हिन्दी or Tanglish. Original extracts stay in English.'}</p>
           <div className="examples">
             {selected ? selected.topics.slice(0, 3).map(number => {
               const name = ({ Act: 'Section', Rules: 'Rule', Regulations: 'Regulation' })[selected.type] + ' ' + number
@@ -78,7 +91,7 @@ export default function ChatPage({ chat }) {
             }) : prompts.map(([, query]) => <button key={query} onClick={() => chat.send(query)}>{query}<ArrowUpRight size={17}/></button>)}
           </div>
         </div>}
-        {chat.messages.map((message, i) => <Message key={chat.id + '-' + i} message={message}/>)}
+        {chat.messages.map((message, i) => <Message key={chat.id + '-' + i} message={message} chat={chat}/>)}
         {chat.loading && <p className="progress"><Sparkles size={19}/>Searching the library…</p>}
         {!chat.loading && last?.isUser && <div className="retry">
           <span>{chat.error || 'Response stopped.'}</span>
@@ -91,7 +104,7 @@ export default function ChatPage({ chat }) {
     <div className="narrow input-area">
       {!chat.saved && <p role="alert">Unable to save this conversation in this browser.</p>}
       <Composer key={chat.id} onSend={chat.send} busy={chat.loading} cancel={chat.cancel}/>
-      <small>Archived texts only. Verify the PDF and current law. <Link to="/about">How answers work</Link></small>
+      <small>Research only. Verify the PDF and current law. <Link to="/about">How answers work</Link></small>
     </div>
   </section>
 }

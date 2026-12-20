@@ -1,0 +1,50 @@
+# Primary citation or expected handling | prompts (no template expansion)
+osh:70|What is the minimum age to work in a mine?|Mine la vela seiya minimum age enna?|Surangathula velai seiya kuraindhapatcha vayasu enna?|சுரங்கத்தில் வேலை செய்ய குறைந்தபட்ச வயது என்ன?|खदान में काम करने की न्यूनतम उम्र क्या है?|Can a 17-year-old apprentice work underground?|How old must a new miner be?|சுரங்கத்தில் பயிற்சியாளர் வேலை செய்யலாமா?
+mines-act:40|Under the Mines Act, can a 17-year-old apprentice work under supervision?|Mines Act 1952 la minimum age evlo?|खान अधिनियम 1952 में उम्र की सीमा क्या थी?
+mines-act:31|What are the working hours below ground under the Mines Act?|Can I work 10 hours a day underground under the Mines Act?|Mines Act la underground work hours evlo?
+mines-act:30|Which section on working hours above ground is in the Mines Act?|Mines Act surface shift duration
+mines-act:30+mines-act:31|What is the difference between working hours above ground and below ground under the Mines Act?|Mines Act sections 30 and 31
+osh:25|What are the working hours for underground mine workers?|How many hours a day can a miner work?|சுரங்கத்தில் வேலை நேரம் எவ்வளவு?|சுரங்கத்தில் எத்தனை மணி நேரம் வேலை செய்யலாம்?|खदान में कितने घंटे काम कर सकते हैं?|Mine la daily ethana hours work pannanum?|Underground duty hours
+central:64|Working hours under the OSH Central Rules 2026|central rules weekly hours
+osh:26|Does a miner get a day off every week?|How many days per week can I work?|சுரங்கத்தில் வார விடுமுறை உண்டா?|साप्ताहिक छुट्टी का प्रावधान क्या है?|Mine la vaaram oru naal leave irukka?|Weekly day of rest
+mines-act:28|Under the Mines Act, do miners get a day off every week?|Weekly holiday in Mines Act 1952
+osh:27|How much is overtime pay?|What happens to pay for extra hours in a mine?|கூடுதல் நேர ஊதியம் என்ன?|ओवरटाइम का वेतन कितना है?|Mine la overtime ku evlo sambalam?|Do I need to consent to overtime?
+mines-act:33|What does the Mines Act say about overtime pay?|Under the Mines Act, if I work extra hours, how much more should I get paid?|Mines Act la overtime ku evlo sambalam kedaikum?
+central:69|Daily wager overtime under central rules|OSH Rules overtime
+osh:28|Which shifts are night shifts?|My shift lasts until past midnight|How are hours after midnight counted?|நள்ளிரவைத் தாண்டி வேலை செய்தால் எந்த நாள்?|आधी रात के बाद काम कब गिना जाता है?|mine la night shift epdi count panrathu
+mines-act:32|Under the Mines Act, what happens if my shift goes past midnight?|Night shifts under Mines Act
+osh:32|How do I earn annual leave?|சுரங்கத் தொழிலாளர் ஆண்டு விடுப்பு|भूमिगत कर्मचारियों का वार्षिक अवकाश|Mine la earned leave evlo?|How many days of paid leave do I get?
+mines-act:52|How much annual leave can a mine worker earn under the Mines Act?
+central:44|Can miners get clean water to drink?|Who must provide potable water?|சுரங்கத்தில் குடிநீர் வழங்குவது யார்?|खान में पेयजल की सुविधा|Kudineer supply epdi irukanum?
+mines-act:19|Does the Mines Act require clean water for workers to drink?
+central:54|Where do I need first aid boxes?|சுரங்கத்தில் முதலுதவி பெட்டி வேண்டுமா?|प्राथमिक उपचार की व्यवस्था|Mine la first-aid box venuma?
+mines-act:21|Where does the Mines Act mention first aid boxes?
+central:109|How often should mine workers have medical examinations?|சுரங்கத் தொழிலாளர்களுக்கு மருத்துவ பரிசோதனை எப்போது?|खदान में स्वास्थ्य जाँच कब होती है?|medical checkup epdi?
+central:7|How to report a fatal accident in a mine?|சுரங்க விபத்தை யாரிடம் தெரிவிப்பது?|दुर्घटना होने पर किसे सूचना दें?|Surangathula vibathu nadandha yaarukku sollanum?
+mines-act:23|Under the Mines Act, who should be informed if a miner dies in an accident?
+central:21|What are the duties of a mine safety officer?|பாதுகாப்பு அதிகாரியின் கடமைகள் என்ன?|सुरक्षा अधिकारी के कर्तव्य|safety officer enna seiyanum?
+coal:44|What are the duties of a safety officer in coal mines?|CMR safety officer responsibilities|நிலக்கரி சுரங்கத்தில் பாதுகாப்பு அதிகாரி|कोयला खदान के सुरक्षा अधिकारी के काम
+coal:153|What are the ventilation requirements for coal mines?|coal mine air flow|நிலக்கரி சுரங்கத்தில் காற்றோட்டம்
+metalliferous:131|What is the standard of ventilation in metal mines?|MMR ventilation
+central:27|What does the Central Rules text say on ventilation in underground mines?|சுரங்க காற்றோட்டம்
+mmdr:9|What does the MMDR Act say about mining lease royalties?|How is royalty paid for extracted minerals?|சுரங்க ராயல்டி என்ன?|खनिज रॉयल्टी|royalty epdi calculate panrathu?
+mmdr:9B|What is a District Mineral Foundation?|DMF in the MMDR Act
+mcdr:22|MCDR mine closure plan|What is a closure plan?|சுரங்க மூடல் திட்டம்
+mcdr:23|Progressive mine closure plan submission
+mcdr:24|Final mine closure plan under MCDR
+mcdr:45|Which MCDR rule covers monthly and annual returns?
+central:157|What is the mine vocational training scheme?
+osh:143|Which provision repeals earlier Acts under the OSH Code?
+clarify|Section 9|Section 40|Explain section 27|Rule 45|Regulation 44|பிரிவு 9|धारा 9|Sec. 31
+current_law|What are the latest DGMS circulars on mine safety?|What is the current minimum age for mining work in India?|What is in force today?|new amendments in 2026|சமீபத்திய சுற்றறிக்கை|नवीनतम नियम कौन से हैं?|Is the Mines Act still valid?|latest royalty rate|DGMS circular 15 of 2026|ippo mine la age enna?
+none|Mines Act section 999|Who is the president of France?|How do I mine bitcoin?|Canada mining overtime|Search regulation 9999|MMDR section 999|What is a GPU for crypto mining?|Coal Mines Regulation 999|Minecraft diamonds|How many hours are allowed in Australia?|What is the weather?|Mines Act rule 44
+osh:70|What is the minimum age in coal mines?|बच्चे खदान में काम कर सकते हैं?
+central:109|Which rule deals with medical examination in coal mines?
+osh:25|Coal mines working hours
+central:64|Rule no. 64 of Central Rules
+mmdr:9B|MMDR 9B
+metalliferous:131|What are the ventilation standards for non-coal mines?
+coal:153+metalliferous:131|Compare coal mines and metalliferous mines ventilation standards
+mines-act:40+osh:70|Mines Act Section 40 and OSH Code Section 70
+none|What is the minimum age for school admissions?|When do I retire?
+current_law|Is this in effect now?

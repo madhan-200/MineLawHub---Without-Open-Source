@@ -3,9 +3,9 @@ import laws from '../../data/laws.json'
 
 export { laws }
 export const getLaw = id => laws.find(law => law.id === id)
-export const pdf = (id, page) => __API_URL__ + '/laws/' + id + '/pdf#page=' + (page || 1)
+export const pdf = (id, page) => (getLaw(id)?.external ? getLaw(id).source : __API_URL__ + '/laws/' + id + '/pdf') + '#page=' + (page || 1)
 export const prompts = [
-  ['Working hours', 'What are the working hours below ground under the Mines Act?'],
+  ['Working hours', 'What are the working hours for underground mine workers?'],
   ['Mine safety', 'What are the duties of a safety officer in coal mines?'],
   ['Mining leases', 'What does the MMDR Act say about mining lease royalties?'],
 ]

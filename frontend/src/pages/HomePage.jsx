@@ -12,7 +12,7 @@ export default function HomePage({ ask }) {
         <div className="hero-copy">
           <div className="eyebrow"><i/> AI research assistant</div>
           <h1>Indian mining law,<br/><em>made clear.</em></h1>
-          <p>Ask questions across six mining laws, rules and regulations. Trace every answer back to the source.</p>
+          <p>Search eight research editions in English, Tamil, Hindi or Tanglish. Check each provision against its source.</p>
           <Composer home onSend={ask}/>
           <div className="suggestions">
             <span>Try</span>
@@ -29,7 +29,7 @@ export default function HomePage({ ask }) {
         <h2>Law library</h2>
         <Link to="/laws">View all laws <ArrowRight size={18}/></Link>
       </div>
-      <div className="cards">{laws.slice(0, 3).map(law => <Card law={law} key={law.id}/>)}</div>
+      <div className="cards">{laws.filter(l => ['osh','central','coal'].includes(l.id)).reverse().map(law => <Card law={law} key={law.id}/>)}</div>
       <Notice/>
     </section>
   </>
