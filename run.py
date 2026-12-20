@@ -28,7 +28,7 @@ def run():
             parser.error("Install Node.js 22.12+ with npm, then reopen the terminal.")
         if not PYTHON.exists():
             venv.create(ENV, with_pip=True)
-        dependencies = "requirements-lite.txt" if args.lite else "requirements.txt"
+        dependencies = "requirements-lite.txt" if args.lite else "requirements-local.txt"
         subprocess.run([PYTHON, "-m", "pip", "install", "-r", dependencies], cwd=ROOT, check=True)
         subprocess.run([npm, "ci"], cwd=ROOT / "frontend", check=True)
         subprocess.run([npm, "run", "build"], cwd=ROOT / "frontend", check=True)

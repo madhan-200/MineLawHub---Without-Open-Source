@@ -67,6 +67,8 @@ The browser check starts a temporary API on port 8136. Set `CHROMIUM_PATH` to us
 | GET `/api/laws/{law_id}/pdf` | Open the local PDF with byte-range support. |
 | GET `/api/health` and `/api/stats` | Check service mode and indexed document counts. |
 
+This deployment branch uses a flat `requirements.txt` for the Vercel Linux x86-64 Python 3.12 environment. The local launcher and Render use `requirements-local.txt` for platform-specific PyTorch dependencies.
+
 For single-origin hosting, build the frontend and start `python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000 --workers 1` from the repository root. Each worker loads its own models. Small hosts can use `MINELAW_MODE=lexical` with `requirements-lite.txt`.
 
 For split hosting, `render.yaml` defines a Python service at repository root. Configure the Netlify base directory as `frontend` and set `VITE_API_URL` to the deployed API URL ending in `/api`. The previous `REACT_APP_API_URL` setting also works with an unprefixed API origin. Set `CORS_ORIGINS` on the backend to a comma-separated list of the actual frontend origins. Rebuild the UI when changing its API URL. Check host memory, startup time and both health routes before switching traffic.
