@@ -19,6 +19,8 @@ export default function useChat() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const pending = useRef(null)
+  // Keep an unsent question in memory when a reader follows a citation.
+  const draft = useRef('')
 
   useEffect(() => { setSaved(store(HISTORY, JSON.stringify(history))) }, [history])
   useEffect(() => { store(ACTIVE, id) }, [id])
@@ -32,6 +34,7 @@ export default function useChat() {
   function open(thread, lawId = '') {
     cancel()
     setError('')
+    if (thread?.id !== id) draft.current = ''
     setId(thread?.id || newId())
     setScope(getLaw(thread?.lawId)?.id || lawId)
     navigate('/chat')
@@ -42,6 +45,7 @@ export default function useChat() {
     if (!threadId || id === threadId) {
       cancel()
       setError('')
+      draft.current = ''
       setId(newId())
       setScope('')
     }
@@ -50,7 +54,10 @@ export default function useChat() {
   async function send(text, { fresh = false, lawId = scope, answerLanguage, retry = false, replace = false } = {}) {
     const query = text.trim()
     if (!query || query.length > 600 || (pending.current && !fresh)) return
-    if (fresh) cancel()
+    if (fresh) {
+      cancel()
+      draft.current = ''
+    }
     const controller = new AbortController()
     pending.current = controller
     const key = fresh ? newId() : id
@@ -87,6 +94,6 @@ export default function useChat() {
     }
   }
 
-  return { id, language, setLanguage, scope, setScope, history, messages: active?.messages || [], saved, loading,
+  return { id, draft, language, setLanguage, scope, setScope, history, messages: active?.messages || [], saved, loading,
     error, open, remove, send, cancel, ask: (query, lawId = '') => send(query, { fresh: true, lawId }) }
 }

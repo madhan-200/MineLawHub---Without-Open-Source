@@ -32,7 +32,7 @@ export default function AboutPage() {
       </details>
     </section>
     <h2>Privacy and history</h2>
-    <p>The server receives your question, filter and language settings. For follow-ups it can also receive the previous document ID, section number, language and answer type. Earlier messages stay in this browser. The search models run there without third-party AI APIs. A local installation can work offline after setup. The last 20 conversations are saved in this browser. Use History to delete them. Feedback sends the rating, language and reference to the service logs. It excludes question and answer text. Detailed GitHub issues are optional and public.</p>
+    <p>The server receives your question, filter and language settings. For follow-ups it can also receive the previous document ID, section number, language and answer type. Earlier messages stay in this browser. The server runs the search models without third-party AI APIs. A local installation can work offline after setup. The last 20 conversations are saved in this browser. Use History to delete them. Feedback sends the rating, language and reference to the service logs. It excludes question and answer text. Detailed GitHub issues are optional and public.</p>
     <h2>Project team</h2>
     <p><strong>Madhankumar S</strong> · Backend, neural networks, search and system architecture</p>
     <p><strong>Jayatchana Aravind M</strong> · React frontend, data collection, law validation and testing</p>

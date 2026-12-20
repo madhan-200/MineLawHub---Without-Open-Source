@@ -58,8 +58,12 @@ def run(browser):
     print("History, reload, failure, retry and confirmed deletion passed")
 
     page.set_viewport_size({"width": 375, "height": 812})
-    page.get_by_label("Toggle menu").click()
-    page.get_by_role("link", name="Law library").click()
+    nav = page.get_by_role("navigation", name="Main")
+    nav.get_by_role("link", name="Law library").click()
+    expect(nav.locator('[aria-current="page"]')).to_have_text("Law library")
+    page.get_by_label("Edition status").select_option("Repealed")
+    expect(page.locator(".law-card")).to_have_count(1)
+    page.get_by_label("Edition status").select_option("")
     expect(page.locator(".law-card")).to_have_count(8)
     page.get_by_role("button", name="Acts", exact=True).click()
     expect(page.locator(".law-card")).to_have_count(3)
@@ -69,6 +73,27 @@ def run(browser):
     expect(page.locator(".provision-title")).to_have_count(1)
     page.locator(".provision-title").click()
     expect(page.locator(".provision-text")).to_contain_text("Royalties")
+    trail = page.get_by_role("navigation", name="Breadcrumb")
+    expect(trail.locator('[aria-current="page"]')).to_have_text("Section 9")
+    expect(nav.locator('[aria-current="page"]')).to_have_text("Law library")
+    trail.get_by_role("link", name="MMDR Act").click()
+    expect(page.locator(".provision-text")).to_have_count(0)
+    trail.get_by_role("link", name="Law library").click()
+    expect(page.get_by_role("searchbox")).to_have_value("MMDR")
+    expect(page.get_by_role("button", name="Acts", exact=True)).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    expect(page.locator(".law-card")).to_have_count(1)
+    nav.get_by_role("link", name="AI assistant").click()
+    question.fill("draft before reading")
+    nav.get_by_role("link", name="About").click()
+    nav.get_by_role("link", name="AI assistant").click()
+    expect(question).to_have_value("draft before reading")
+    page.get_by_role("button", name="New chat").click()
+    expect(question).to_have_value("")
+    print(
+        "Mobile tabs, reader breadcrumbs, saved filters and in-memory chat draft passed"
+    )
     page.get_by_label("Use dark mode").click()
     page.reload()
     expect(page.get_by_label("Use light mode")).to_be_visible()
@@ -126,6 +151,38 @@ def run(browser):
     expect(page.locator(".choose-law button").first).to_be_visible()
     print(
         "Mobile multilingual overviews, provision follow-ups, status and context reset passed"
+    )
+    page.get_by_role("button", name="New chat").click()
+    for w, h in [
+        (320, 568),
+        (375, 812),
+        (428, 926),
+        (768, 1024),
+        (800, 600),
+        (801, 600),
+        (1024, 768),
+        (1366, 900),
+    ]:
+        page.set_viewport_size({"width": w, "height": h})
+        for label in ["Home", "Law library", "AI assistant", "About"]:
+            nav.get_by_role("link", name=label, exact=True).click()
+            expect(nav.locator('[aria-current="page"]')).to_have_text(label)
+            assert page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth"
+            ), (w, label)
+            rect = nav.bounding_box()
+            if w <= 800:
+                assert abs(rect["y"] + rect["height"] - h) < 2, (w, label, rect)
+                if label == "AI assistant":
+                    box = page.locator(".input-area").bounding_box()
+                    assert box["y"] + box["height"] <= rect["y"] + 1, (box, rect)
+            else:
+                assert 0 <= rect["y"] < 50, (w, rect)
+            assert nav.evaluate(
+                "el=>[...el.children].every(a=>a.scrollWidth<=a.clientWidth+1)"
+            ), (w, label)
+    print(
+        "Navigation position, active item, width and composer clearance passed at 8 screen sizes"
     )
     assert not errors, errors
     print("Mobile filters, theme persistence, chat link and route layout passed")

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ArrowUpRight, ChevronDown, FileText, Search, Sparkles } from 'lucide-react'
+import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
+import { ArrowUpRight, ChevronDown, ChevronRight, FileText, House, Search, SlidersHorizontal, Sparkles } from 'lucide-react'
 import { Card, Illustration, Notice } from '../components/Controls'
 import { laws, getLaw, pdf, useResource } from '../api'
 
@@ -24,20 +24,29 @@ export function LawsPage() {
   const status = params.get('status') || ''
   const visible = laws.filter(l => (!status || l.status === status) && (filter === 'All' || l.type === filter) &&
     [l.short, l.name, l.summary, ...l.aliases].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
-  return <div className="wrap page">
-    <div className="eyebrow"><i/> Reference collection</div>
+  return <div className="wrap page library">
+    <div className="eyebrow"><i/> {laws.length} research editions</div>
     <h1>Law library</h1>
-    <p className="lead">Browse notified laws, earlier editions and transitional regulations. Each edition has a separate status and source.</p>
-    <div className="filters">
-      <SearchBox placeholder="Search by law, year or topic" value={query} set={value => change('q', value)}/>
-      <div className="tabs">{['All', 'Act', 'Rules', 'Regulations'].map(type =>
-        <button key={type} aria-pressed={filter === type} onClick={() => change('type', type)}>
-          {type === 'Act' ? 'Acts' : type}
-        </button>)}</div>
-    </div>
-    <div className="topics status-tabs">
-      {['','Notified','Amended','Transitional','Repealed','Superseded'].map(value =>
-        <button className="outline" key={value} aria-pressed={value === status} onClick={() => change('status', value)}>{value || 'All statuses'}</button>)}
+    <p className="lead">Find an Act, rule or regulation. Check its status and read the original source.</p>
+    <div className="library-tools">
+      <div className="filters">
+        <SearchBox placeholder="Search by law, year or topic" value={query} set={value => change('q', value)}/>
+        <label className="status-select"><SlidersHorizontal size={16} aria-hidden="true"/>
+          <select aria-label="Edition status" value={status} onChange={e => change('status', e.target.value)}>
+            {['','Notified','Amended','Transitional','Repealed','Superseded'].map(value =>
+              <option key={value} value={value}>{value || 'All statuses'}</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="filter-row">
+        <div className="tabs" role="group" aria-label="Document type">
+          {['All', 'Act', 'Rules', 'Regulations'].map(type =>
+            <button key={type} aria-pressed={filter === type} onClick={() => change('type', type === 'All' ? '' : type)}>
+              {type === 'Act' ? 'Acts' : type}
+            </button>)}
+        </div>
+        <span role="status">{visible.length} of {laws.length} editions</span>
+      </div>
     </div>
     {visible.length > 0 ? <div className="cards">{visible.map(law => <Card key={law.id} law={law}/>)}</div>
       : <div className="no-match"><p>No matching laws.</p><button className="outline" onClick={() => setParams({})}>Reset filters</button></div>}
@@ -47,6 +56,7 @@ export function LawsPage() {
 
 export function LawPage({ chat }) {
   const { lawId } = useParams()
+  const { state } = useLocation()
   const law = getLaw(lawId)
   const [params, setParams] = useSearchParams()
   const [query, setQuery] = useState('')
@@ -57,13 +67,30 @@ export function LawPage({ chat }) {
     if (selected && data) focus.current?.scrollIntoView({ block: 'start' })
   }, [selected, data])
   if (!law) return <Navigate to="/laws" replace/>
+  const current = data?.find(p => p.number === selected)
+  function selectProvision(number, replace = false) {
+    setParams(number ? { section: number } : {}, { replace, state })
+  }
   const filtered = data?.filter(p => {
     const term = query.trim().toLowerCase()
     if (/^\d+[a-z]?$/.test(term)) return p.number.toLowerCase() === term
     return (p.section + ' ' + p.title + ' ' + p.text).toLowerCase().includes(term)
   })
   return <div className="wrap page reader">
-    <Link to="/laws" className="text-button"><ArrowLeft size={17}/>Law library</Link>
+    <nav className="breadcrumbs" aria-label="Breadcrumb">
+      <Link to="/" aria-label="Home"><House size={16} aria-hidden="true"/></Link>
+      <ChevronRight size={14} aria-hidden="true"/>
+      <Link to={{ pathname: '/laws', search: state?.librarySearch || '' }}>Law library</Link>
+      <ChevronRight size={14} aria-hidden="true"/>
+      {current ? <>
+        <Link className="crumb-name" to={'/laws/' + law.id} state={state} onClick={() => {
+          setQuery('')
+          window.scrollTo(0, 0)
+        }}>{law.short}</Link>
+        <ChevronRight size={14} aria-hidden="true"/>
+        <span aria-current="page">{current.section}</span>
+      </> : <span className="crumb-name" aria-current="page">{law.short}</span>}
+    </nav>
     <section className={'law-head ' + law.id}>
       <Illustration law={law}/>
       <div className="tag">{law.type} · {law.year}</div>
@@ -85,14 +112,14 @@ export function LawPage({ chat }) {
       : <>
         {!query && <div className="topics">
           {data.filter(p => law.topics.includes(p.number)).map(p =>
-            <button className="outline" key={p.number} onClick={() => setParams({ section: p.number })}>{p.section}</button>)}
+            <button className="outline" key={p.number} onClick={() => selectProvision(p.number)}>{p.section}</button>)}
         </div>}
         {!filtered.length && <p>No matching provisions. Try another keyword or check the full PDF.</p>}
         {filtered.map(p => {
           const open = selected === p.number
           return <article key={p.number} className="provision" ref={open ? focus : undefined}>
             <button className="provision-title" aria-expanded={open}
-              onClick={() => setParams(open ? {} : { section: p.number }, { replace: true })}>
+              onClick={() => selectProvision(open ? null : p.number, true)}>
               <span>{p.section}</span>{p.title}<ChevronDown size={18}/>
             </button>
             {open && <div className="provision-text">

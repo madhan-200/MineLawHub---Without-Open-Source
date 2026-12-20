@@ -1,17 +1,23 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowRight, ArrowUp, ArrowUpRight, BookOpenText, Sparkles, Square } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { laws } from '../api'
 
-export function Composer({ onSend, busy, cancel, home = false }) {
-  const [text, setText] = useState('')
+export function Composer({ onSend, busy, cancel, home = false, draft }) {
+  const [text, setText] = useState(() => draft?.current || '')
   const field = useRef()
+  useLayoutEffect(() => {
+    if (draft) draft.current = text
+    const box = field.current
+    box.style.height = 'auto'
+    box.style.height = Math.min(box.scrollHeight, 114) + 'px'
+  }, [text, draft])
   function submit(event) {
     event.preventDefault()
     if (busy || !text.trim()) return field.current.focus()
     onSend(text.trim())
     setText('')
-    field.current.style.height = ''
+    if (draft) draft.current = ''
   }
   return (
     <form className={'composer' + (home ? ' hero-form' : '')} onSubmit={submit}>
@@ -19,11 +25,7 @@ export function Composer({ onSend, busy, cancel, home = false }) {
       <textarea ref={field} rows="1" aria-label="Ask a mining law question"
         placeholder={home ? 'Ask about mining law…' : 'Ask about a law, section or topic…'}
         maxLength={600} value={text}
-        onChange={e => {
-          setText(e.target.value)
-          e.target.style.height = 'auto'
-          e.target.style.height = Math.min(e.target.scrollHeight, 114) + 'px'
-        }}
+        onChange={e => setText(e.target.value)}
         onKeyDown={e => {
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) submit(e)
         }} />
@@ -43,8 +45,9 @@ export function Illustration({ law }) {
 }
 
 export function Card({ law }) {
-  return <Link className={'law-card ' + law.id} to={'/laws/' + law.id} aria-label={law.name}>
-    <div className="tag">{law.status} <span>·</span> {law.year}</div>
+  const { pathname, search } = useLocation()
+  return <Link state={pathname === '/laws' ? { librarySearch: search } : null} className={'law-card ' + law.id} to={'/laws/' + law.id} aria-label={law.name}>
+    <div className="tag"><span className="status-dot"/>{law.status} <span>·</span> {law.year}</div>
     <h3>{law.short}</h3>
     <p>{law.summary}</p>
     <span className="read-link">Explore <ArrowUpRight size={16}/></span>

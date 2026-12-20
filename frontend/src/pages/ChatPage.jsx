@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Check, Copy, FileText, Plus, RotateCcw, Sparkles } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Check, Clock3, Copy, FileText, HardHat, Languages, Plus, RotateCcw, ScrollText, Sparkles } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Composer, OfficialLinks } from '../components/Controls'
 import { getLaw, laws, pdf, prompts } from '../api'
@@ -7,6 +7,9 @@ import { getLaw, laws, pdf, prompts } from '../api'
 import { Feedback, Research, StatusLinks } from '../components/Research'
 
 const LegacyMarkdown = lazy(() => import('../components/LegacyMarkdown'))
+
+const starters = [['Law overview', 'What is the Mines Act, 1952?'], ...prompts]
+const starterIcons = [BookOpen, Clock3, HardHat, ScrollText]
 
 function Message({ message, chat }) {
   const [copy, setCopy] = useState('')
@@ -76,26 +79,37 @@ export default function ChatPage({ chat }) {
 
   return <section className="chat">
     <div className="chat-bar narrow">
-      <select aria-label="Search in" disabled={chat.loading} value={chat.scope} onChange={e => chat.setScope(e.target.value)}>
-        <option value="">All documents</option>
-        {laws.map(l => <option key={l.id} value={l.id}>{l.short}, {l.year}</option>)}
-      </select>
-      <select aria-label="Answer language" value={chat.language} onChange={e => chat.setLanguage(e.target.value)}>
-        <option value="">Auto language</option><option value="en">English</option>
-        <option value="ta">தமிழ்</option><option value="hi">हिन्दी</option><option value="ta-Latn">Tanglish</option>
-      </select>
-      <button className="outline" onClick={() => chat.open()}><Plus size={17}/>New chat</button>
+      <label className="chat-filter"><BookOpen size={16} aria-hidden="true"/>
+        <select aria-label="Search in" disabled={chat.loading} value={chat.scope} onChange={e => chat.setScope(e.target.value)}>
+          <option value="">All documents</option>
+          {laws.map(l => <option key={l.id} value={l.id}>{l.short}, {l.year}</option>)}
+        </select>
+      </label>
+      <label className="chat-filter"><Languages size={17} aria-hidden="true"/>
+        <select aria-label="Answer language" value={chat.language} onChange={e => chat.setLanguage(e.target.value)}>
+          <option value="">Auto language</option><option value="en">English</option>
+          <option value="ta">தமிழ்</option><option value="hi">हिन्दी</option><option value="ta-Latn">Tanglish</option>
+        </select>
+      </label>
+      <button className="outline" aria-label="New chat" onClick={() => chat.open()}><Plus size={17}/><span>New chat</span></button>
     </div>
     <div className="chat-body" ref={list}>
       <div className="narrow" aria-live="polite">
         {!chat.messages.length && <div className="empty-chat">
-          <Sparkles size={32}/><h1>What would you like to know?</h1>
-          <p>{selected ? selected.name : 'Ask in English, தமிழ், हिन्दी or Tanglish. Try “Mining Act 1952 na ena?” or ask about a section.'}</p>
-          <div className="examples">
+          <span className="assistant-emblem"><Sparkles size={27}/></span>
+          <h1>What would you like to know?</h1>
+          <p>{selected ? selected.name : 'Ask about a law, section or topic in English, தமிழ், हिन्दी or Tanglish.'}</p>
+          <div className={selected ? "examples" : "examples starters"}>
             {selected ? selected.topics.slice(0, 3).map(number => {
               const name = ({ Act: 'Section', Rules: 'Rule', Regulations: 'Regulation' })[selected.type] + ' ' + number
               return <button key={number} onClick={() => chat.send(name)}>{name}<ArrowUpRight size={17}/></button>
-            }) : prompts.map(([, query]) => <button key={query} onClick={() => chat.send(query)}>{query}<ArrowUpRight size={17}/></button>)}
+            }) : starters.map(([title, query], index) => {
+              const Icon = starterIcons[index]
+              return <button key={title} onClick={() => chat.send(query)}>
+                <span className="starter-title"><Icon size={18}/>{title}<ArrowUpRight size={16}/></span>
+                <span>{query}</span>
+              </button>
+            })}
           </div>
         </div>}
         {chat.messages.map((message, i) => <Message key={chat.id + '-' + i} message={message} chat={chat}/>)}
@@ -110,7 +124,7 @@ export default function ChatPage({ chat }) {
     </div>
     <div className="narrow input-area">
       {!chat.saved && <p role="alert">Unable to save this conversation in this browser.</p>}
-      <Composer key={chat.id} onSend={chat.send} busy={chat.loading} cancel={chat.cancel}/>
+      <Composer key={chat.id} draft={chat.draft} onSend={chat.send} busy={chat.loading} cancel={chat.cancel}/>
       <small>Research only. Verify the PDF and current law. <Link to="/about">How answers work</Link></small>
     </div>
   </section>
